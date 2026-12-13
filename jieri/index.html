@@ -1,1 +1,1061 @@
-<!-- placeholder, will be replaced by upload -->
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>特殊节日烟花Demo</title>
+    <style>
+      :root{
+        --accent:#ffd166; --accent2:#ff5d7e; --accent3:#8ec5ff;
+        --ink:#fff7ea; --ink-dim:rgba(255,247,234,.72);
+        --card:rgba(16,10,28,.62); --line:rgba(255,209,102,.38);
+        --btn:#e63946;
+        --font-cal:"STKaiti","KaiTi","Kaiti SC","FangSong","STFangsong","Songti SC","Noto Serif SC","SimSun",serif;
+        --font-body:"Songti SC","STSong","Noto Serif SC","SimSun",serif;
+      }
+      body[data-fest="newyear"]{ --accent:#ffd23f; --accent2:#ff7847; --accent3:#ffe9a8; --ink:#fff6e0; --ink-dim:rgba(255,246,224,.75); --line:rgba(255,210,63,.45); --btn:#d90429; }
+      body[data-fest="birthday"]{ --accent:#ffd166; --accent2:#ff7bac; --accent3:#a0e7ff; --ink:#fff8f0; --ink-dim:rgba(255,248,240,.75); --line:rgba(255,209,102,.4); --btn:#e75480; }
+      body[data-fest="valentine"]{ --accent:#ffb3c6; --accent2:#ff4d6d; --accent3:#ffd6a5; --ink:#fff5f7; --ink-dim:rgba(255,245,247,.74); --line:rgba(255,179,198,.42); --btn:#c9184a; }
+      body[data-fest="qixi"]{ --accent:#cdb4ff; --accent2:#7bd0ff; --accent3:#ffafcc; --ink:#f4f1ff; --ink-dim:rgba(244,241,255,.74); --line:rgba(205,180,255,.42); --btn:#5a4fcf; }
+      body[data-fest="midautumn"]{ --accent:#ffe3a3; --accent2:#f4a950; --accent3:#a8dadc; --ink:#fdf6e3; --ink-dim:rgba(253,246,227,.74); --line:rgba(255,227,163,.42); --btn:#b5651d; }
+      body[data-fest="christmas"]{ --accent:#ffe66d; --accent2:#ff5964; --accent3:#6bf178; --ink:#f7fff7; --ink-dim:rgba(247,255,247,.74); --line:rgba(255,230,109,.4); --btn:#1e7d46; }
+      body[data-fest="mothers"]{ --accent:#ffb3c6; --accent2:#ff8fab; --accent3:#ffd6a5; --ink:#fff5f7; --ink-dim:rgba(255,245,247,.74); --line:rgba(255,179,198,.42); --btn:#d6336c; }
+      body[data-fest="fathers"]{ --accent:#ffd23f; --accent2:#f4a950; --accent3:#a8dadc; --ink:#fdf6e3; --ink-dim:rgba(253,246,227,.74); --line:rgba(255,210,63,.4); --btn:#9c6644; }
+      body[data-fest="teacher"]{ --accent:#ffd166; --accent2:#8ec5ff; --accent3:#a7e8bd; --ink:#f2f7ff; --ink-dim:rgba(242,247,255,.74); --line:rgba(255,209,102,.4); --btn:#2b6cb0; }
+      body[data-fest="graduation"]{ --accent:#7bd0ff; --accent2:#c77dff; --accent3:#ffd166; --ink:#f4f6ff; --ink-dim:rgba(244,246,255,.74); --line:rgba(123,208,255,.42); --btn:#5a4fcf; }
+      body[data-fest="proposal"]{ --accent:#ffd6a5; --accent2:#ff8fa3; --accent3:#ffffff; --ink:#fff7f0; --ink-dim:rgba(255,247,240,.74); --line:rgba(255,214,165,.45); --btn:#b03060; }
+      body[data-fest="confession"]{ --accent:#ffb3c6; --accent2:#ff7096; --accent3:#cdb4ff; --ink:#fff5f8; --ink-dim:rgba(255,245,248,.74); --line:rgba(255,179,198,.42); --btn:#a4133c; }
+      /* 主题配色覆盖（专属链接 theme 参数） */
+      body[data-theme="gold"]{ --accent:#ffd23f; --accent2:#ff9f43; --accent3:#ffe9a8; --line:rgba(255,210,63,.5); }
+      body[data-theme="pink"]{ --accent:#ffb3c6; --accent2:#ff7096; --accent3:#ffd6a5; --line:rgba(255,179,198,.5); }
+      body[data-theme="blue"]{ --accent:#7bd0ff; --accent2:#c77dff; --accent3:#a2d2ff; --line:rgba(123,208,255,.5); }
+
+      *{ box-sizing:border-box; }
+      html,body{ height:100%; }
+      body{
+        margin:0; color:var(--ink);
+        font-family:var(--font-body);
+        background:#07040f;
+        overflow-x:hidden; overflow-y:auto;
+        padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+      }
+      /* ---------- 双层夜空交叉淡入淡出 ---------- */
+      .sky-layer{ position:fixed; inset:0; z-index:0; opacity:0; transition:opacity 1.1s ease; pointer-events:none; }
+      .sky-layer.on{ opacity:1; }
+      .sky-layer[data-sky="newyear"]{ background:radial-gradient(120% 70% at 50% 108%, #7a1f12 0%, transparent 55%), linear-gradient(180deg,#1a0308 0%,#3d060d 58%,#57101a 100%); }
+      .sky-layer[data-sky="birthday"]{ background:radial-gradient(120% 70% at 50% 108%, #5b2144 0%, transparent 55%), linear-gradient(180deg,#120826 0%,#2a1150 58%,#3d1440 100%); }
+      .sky-layer[data-sky="valentine"]{ background:radial-gradient(120% 70% at 50% 108%, #6e1e3c 0%, transparent 55%), linear-gradient(180deg,#170512 0%,#330a26 58%,#47102e 100%); }
+      .sky-layer[data-sky="qixi"]{ background:radial-gradient(120% 70% at 50% 108%, #27306e 0%, transparent 55%), linear-gradient(180deg,#040818 0%,#0d1440 58%,#1d1b4b 100%); }
+      .sky-layer[data-sky="midautumn"]{ background:radial-gradient(120% 70% at 50% 108%, #3a4a7a 0%, transparent 55%), linear-gradient(180deg,#050d24 0%,#0e1e42 58%,#17305c 100%); }
+      .sky-layer[data-sky="christmas"]{ background:radial-gradient(120% 70% at 50% 108%, #274d33 0%, transparent 55%), linear-gradient(180deg,#04140d 0%,#0a2417 58%,#123324 100%); }
+      .sky-layer[data-sky="mothers"]{ background:radial-gradient(120% 70% at 50% 108%, #7a2b4d 0%, transparent 55%), linear-gradient(180deg,#1c0714 0%,#38102a 58%,#4d1636 100%); }
+      .sky-layer[data-sky="fathers"]{ background:radial-gradient(120% 70% at 50% 108%, #5c4a1e 0%, transparent 55%), linear-gradient(180deg,#12100a 0%,#26200f 58%,#38301a 100%); }
+      .sky-layer[data-sky="teacher"]{ background:radial-gradient(120% 70% at 50% 108%, #2c4472 0%, transparent 55%), linear-gradient(180deg,#070d1f 0%,#101f3d 58%,#1a2f57 100%); }
+      .sky-layer[data-sky="graduation"]{ background:radial-gradient(120% 70% at 50% 108%, #3c3480 0%, transparent 55%), linear-gradient(180deg,#0a0a24 0%,#181848 58%,#262060 100%); }
+      .sky-layer[data-sky="proposal"]{ background:radial-gradient(120% 70% at 50% 108%, #75254a 0%, transparent 55%), linear-gradient(180deg,#1a0512 0%,#360b26 58%,#4d1233 100%); }
+      .sky-layer[data-sky="confession"]{ background:radial-gradient(120% 70% at 50% 108%, #572a75 0%, transparent 55%), linear-gradient(180deg,#150820 0%,#2c0f42 58%,#3f1757 100%); }
+      #fx{ position:fixed; inset:0; z-index:1; width:100%; height:100%; pointer-events:none; }
+
+      /* ---------- decorations ---------- */
+      .decor{ position:fixed; z-index:1; pointer-events:none; opacity:0; transition:opacity 1s ease; }
+      body[data-fest="newyear"] .decor-newyear,
+      body[data-fest="midautumn"] .decor-midautumn,
+      body[data-fest="christmas"] .decor-christmas,
+      body[data-fest="qixi"] .decor-qixi,
+      body[data-fest="mothers"] .decor-mothers,
+      body[data-fest="fathers"] .decor-fathers,
+      body[data-fest="teacher"] .decor-teacher,
+      body[data-fest="graduation"] .decor-graduation,
+      body[data-fest="proposal"] .decor-proposal,
+      body[data-fest="confession"] .decor-confession,
+      body[data-fest="valentine"] .decor-valentine{ opacity:1; }
+      .lantern{
+        top:-6px; width:54px; text-align:center;
+        filter:drop-shadow(0 6px 14px rgba(255,120,40,.45));
+        animation:sway 4.5s ease-in-out infinite;
+      }
+      .lantern .string{ width:2px; height:34px; margin:0 auto; background:linear-gradient(#0000,#d4a017); }
+      .lantern .body{
+        width:54px; height:44px; border-radius:50%;
+        background:radial-gradient(circle at 50% 38%, #ff9d5c, #e8321e 62%, #b30f0f);
+        border:2px solid #ffd23f; display:flex; align-items:center; justify-content:center;
+        font-family:var(--font-cal); font-size:24px; color:#ffe9a8;
+      }
+      .lantern .tassel{ width:3px; height:18px; margin:2px auto 0; background:#ffd23f; border-radius:2px; }
+      .lantern.l1{ left:6%; } .lantern.l2{ right:6%; animation-delay:-2.2s; }
+      @keyframes sway{ 0%,100%{ transform:rotate(-3deg);} 50%{ transform:rotate(3deg);} }
+      .moon{
+        top:5%; right:7%; width:86px; height:86px; border-radius:50%;
+        background:radial-gradient(circle at 38% 34%, #fffbe8, #ffe3a3 55%, #f4c95d);
+        box-shadow:0 0 42px 14px rgba(255,227,163,.35), 0 0 120px 40px rgba(255,227,163,.14);
+      }
+      .moon::after{ content:""; position:absolute; inset:14px auto auto 16px; width:16px; height:16px; border-radius:50%; background:rgba(214,164,65,.35); box-shadow:26px 20px 0 -3px rgba(214,164,65,.28); }
+      .tree{ bottom:0; font-size:0; }
+      .tree.t1{ left:-14px; } .tree.t2{ right:-14px; transform:scaleX(-1); }
+      .tree i{ display:block; margin:0 auto; width:0; height:0; border-style:solid; }
+      .tree .a{ border-width:0 16px 30px; border-color:transparent transparent #14532d; }
+      .tree .b{ border-width:0 24px 40px; border-color:transparent transparent #166534; margin-top:-12px; }
+      .tree .c{ border-width:0 32px 50px; border-color:transparent transparent #15803d; margin-top:-16px; }
+      .galaxy{
+        top:0; left:-10%; width:120%; height:180px;
+        background:linear-gradient(105deg, transparent 30%, rgba(160,190,255,.13) 46%, rgba(255,200,230,.16) 52%, rgba(160,190,255,.13) 58%, transparent 72%);
+        transform:rotate(-4deg);
+      }
+      .glyph-decor{ font-family:var(--font-cal); line-height:1; animation:sway 5s ease-in-out infinite; }
+      .glyph-decor.g1{ top:9%; left:5%; } .glyph-decor.g2{ top:13%; right:5%; animation-delay:-2.4s; }
+      .decor-mothers{ color:#ff8fab; font-size:44px; text-shadow:0 0 22px rgba(255,143,171,.55); }
+      .decor-fathers{ color:#d9b26a; font-size:21px; width:46px; height:46px; border:2px solid rgba(217,178,106,.65); border-radius:50%; display:flex; align-items:center; justify-content:center; background:rgba(20,16,6,.35); }
+      .decor-teacher{ color:#a7e8bd; font-size:36px; text-shadow:0 0 18px rgba(167,232,189,.5); }
+      .decor-graduation{ color:#ffd166; font-size:30px; text-shadow:0 0 18px rgba(255,209,102,.6); }
+      .decor-proposal,.decor-confession,.decor-valentine{ color:rgba(255,120,150,.75); font-size:26px; text-shadow:0 0 16px rgba(255,77,109,.5); }
+
+      /* ---------- layout ---------- */
+      main{ position:relative; z-index:2; max-width:640px; margin:0 auto; padding:10px 14px 96px; }
+      #stage{ display:none; }
+      #stage.live{ display:block; }
+      .fest-tabs{ display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin:2px 0 10px; }
+      #festTabs{ padding-right:50px; }
+      .fest-tab{
+        min-height:36px; padding:6px 12px; border-radius:999px; cursor:pointer;
+        border:1px solid rgba(255,255,255,.22); background:rgba(10,6,24,.5);
+        color:var(--ink-dim); font-family:inherit; font-size:14px; letter-spacing:.05em;
+      }
+      .fest-tab[aria-pressed="true"]{ color:#1c0f00; background:linear-gradient(120deg,var(--accent),var(--accent3)); border-color:transparent; font-weight:700; }
+      .stage-head{ text-align:center; margin-top:2px; }
+      .fest-big{
+        font-family:var(--font-cal); font-size:clamp(36px,10.5vw,58px); line-height:1.15; margin:0;
+        background:linear-gradient(180deg,#fff8e6,var(--accent) 55%,var(--accent2));
+        -webkit-background-clip:text; background-clip:text; color:transparent;
+        filter:drop-shadow(0 4px 18px rgba(0,0,0,.45));
+      }
+      .fest-sub{ margin:5px 0 0; color:var(--ink-dim); font-size:13.5px; letter-spacing:.12em; }
+      .name-big{
+        font-family:var(--font-cal); text-align:center;
+        font-size:clamp(32px,9.5vw,50px); margin:10px 0 0; min-height:1.15em;
+        color:var(--accent); text-shadow:0 0 24px rgba(255,200,80,.35);
+      }
+      .name-big span{ display:inline-block; opacity:0; transform:translateY(12px) scale(.8); }
+      .name-big span.pop{ animation:pop .7s cubic-bezier(.2,1.6,.4,1) forwards; }
+      @keyframes pop{ to{ opacity:1; transform:none; } }
+      .greet{ text-align:center; font-size:15.5px; line-height:1.7; margin:4px auto 0; max-width:30em; color:var(--ink); }
+
+      #photoWrap{ margin:14px auto 0; max-width:300px; text-align:center; }
+      #photoWrap[hidden]{ display:none; }
+      #photoWrap figure{
+        margin:0; padding:8px 8px 6px; background:rgba(255,250,238,.94); border-radius:10px;
+        box-shadow:0 16px 40px rgba(0,0,0,.5); transform:rotate(-1.6deg);
+      }
+      #photoImg{ width:100%; max-height:300px; object-fit:cover; border-radius:6px; display:block; }
+      #photoCap{ margin:6px 2px 2px; font-size:13px; color:#5a4632; letter-spacing:.1em; font-family:var(--font-cal); }
+
+      .poem-card{
+        position:relative; margin:18px auto 0; max-width:460px;
+        background:var(--card); border:1px solid var(--line); border-radius:14px;
+        padding:20px 18px 16px; backdrop-filter:blur(6px);
+        box-shadow:0 18px 50px rgba(0,0,0,.45);
+      }
+      .poem-card::before{
+        content:"藏头诗"; position:absolute; top:-13px; left:50%; transform:translateX(-50%);
+        background:linear-gradient(120deg,var(--accent2),var(--btn)); color:#fff;
+        font-size:13px; letter-spacing:.3em; padding:4px 14px 4px 17px; border-radius:999px;
+      }
+      .poem-card .seal{
+        position:absolute; right:12px; bottom:10px; width:38px; height:38px; border-radius:7px;
+        background:#c0272d; color:#ffe9d6; display:flex; align-items:center; justify-content:center;
+        font-family:var(--font-cal); font-size:14px; line-height:1.1; text-align:center;
+        transform:rotate(6deg); padding:4px;
+      }
+      .poem-line{
+        font-size:clamp(17px,5.2vw,22px); letter-spacing:.2em; text-align:center;
+        margin:7px 0; opacity:0; transform:translateY(8px); transition:opacity .55s ease, transform .55s ease;
+      }
+      .poem-line.show{ opacity:1; transform:none; }
+      .poem-line b{ color:var(--accent); font-weight:900; }
+      .poem-hint{ text-align:center; color:var(--ink-dim); font-size:12.5px; margin-top:9px; letter-spacing:.08em; }
+
+      .controls{ display:flex; flex-wrap:wrap; gap:9px; justify-content:center; margin-top:18px; }
+      .btn{
+        min-height:46px; padding:11px 20px; border-radius:999px; border:0; cursor:pointer;
+        font-family:inherit; font-size:15.5px; font-weight:700; letter-spacing:.07em;
+      }
+      .btn-main{ background:linear-gradient(120deg,var(--accent2),var(--btn)); color:#fff; box-shadow:0 10px 26px rgba(0,0,0,.4); }
+      .btn-ghost{ background:rgba(12,8,26,.55); color:var(--ink); border:1px solid var(--line); }
+      .tap-hint{ text-align:center; color:var(--ink-dim); font-size:12.5px; margin-top:11px; letter-spacing:.1em; }
+
+      /* ---------- cover（不透明底，可滚动） ---------- */
+      #cover{
+        position:fixed; inset:0; z-index:5; overflow-y:auto; overflow-x:hidden;
+        display:flex; padding:20px 16px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+        background:linear-gradient(180deg,#150a24 0%,#241038 55%,#170a20 100%);
+        transition:opacity .8s ease, visibility .8s;
+      }
+      body[data-fest="newyear"] #cover{ background:linear-gradient(180deg,#2a040a 0%,#4d0a14 55%,#20030a 100%); }
+      body[data-fest="christmas"] #cover{ background:linear-gradient(180deg,#062015 0%,#0d3520 55%,#04170d 100%); }
+      body[data-fest="qixi"] #cover, body[data-fest="graduation"] #cover{ background:linear-gradient(180deg,#060a2a 0%,#131c52 55%,#080a24 100%); }
+      body[data-fest="midautumn"] #cover, body[data-fest="teacher"] #cover{ background:linear-gradient(180deg,#081430 0%,#12295c 55%,#060f26 100%); }
+      #cover.gone{ opacity:0; visibility:hidden; pointer-events:none; }
+      .cover-box{ width:100%; max-width:440px; text-align:center; margin:auto; }
+      .gift{ font-size:76px; line-height:1; display:inline-block; animation:bob 2.2s ease-in-out infinite; filter:drop-shadow(0 14px 26px rgba(0,0,0,.5)); }
+      @keyframes bob{ 0%,100%{ transform:translateY(0) rotate(-2deg);} 50%{ transform:translateY(-10px) rotate(2deg);} }
+      .cover-title{ font-family:var(--font-cal); font-size:clamp(32px,9vw,46px); margin:12px 0 4px; color:var(--accent); }
+      .cover-sub{ color:var(--ink-dim); font-size:13.5px; letter-spacing:.12em; margin:0 0 14px; }
+      .cover-box label{ display:block; text-align:left; font-size:13px; color:var(--ink-dim); letter-spacing:.15em; margin:11px 2px 6px; }
+      .cover-box input, .sheet input, .sheet textarea, .sheet select, .cover-box textarea{
+        width:100%; min-height:48px; padding:12px 14px; border-radius:12px;
+        border:1px solid var(--line); background:rgba(8,5,20,.72); color:var(--ink);
+        font-family:inherit; font-size:16px;
+      }
+      .cover-box textarea, .sheet textarea{ resize:vertical; min-height:0; }
+      #openBtn{ width:100%; margin-top:18px; min-height:56px; font-size:19px; }
+
+      /* ---------- sheet ---------- */
+      #sheetWrap{ position:fixed; inset:0; z-index:6; display:none; }
+      #sheetWrap.open{ display:block; }
+      #sheetDim{ position:absolute; inset:0; background:rgba(3,2,8,.6); }
+      .sheet{
+        position:absolute; left:0; right:0; bottom:0; max-height:88vh; overflow-y:auto; overflow-x:hidden;
+        background:#17102b; border-radius:20px 20px 0 0; border-top:1px solid var(--line);
+        padding:20px 18px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+        max-width:640px; margin:0 auto;
+      }
+      .sheet h2{ margin:2px 0 6px; font-size:20px; }
+      .sheet label{ display:block; font-size:13px; color:var(--ink-dim); letter-spacing:.12em; margin:14px 2px 6px; }
+      .sheet .row{ display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+      .sheet .row .btn{ flex:1; min-width:130px; }
+      .poem-preview{ background:rgba(255,255,255,.05); border:1px dashed var(--line); border-radius:12px; padding:12px; font-size:16px; line-height:2; letter-spacing:.18em; text-align:center; min-height:56px; }
+      .poem-preview b{ color:var(--accent); }
+      .price-note{ margin-top:16px; font-size:13px; color:var(--ink-dim); line-height:1.9; border-top:1px solid rgba(255,255,255,.1); padding-top:12px; }
+      .partner-field{ display:none; }
+      body[data-couple="true"] .partner-field{ display:block; }
+      .name-big .heart-mark{ color:var(--accent2); font-size:.72em; padding:0 .12em; }
+      .sound-btn{
+        position:fixed; top:12px; right:12px; z-index:4; width:44px; height:44px; border-radius:50%;
+        border:1px solid var(--line); background:rgba(10,6,24,.55); color:var(--ink); font-size:19px; cursor:pointer;
+      }
+      .photo-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+      .photo-thumb{ width:64px; height:64px; object-fit:cover; border-radius:10px; border:1px solid var(--line); display:none; }
+      .file-btn{ position:relative; overflow:hidden; display:inline-flex; align-items:center; }
+      .file-btn input[type="file"]{ position:absolute; inset:0; opacity:0; cursor:pointer; min-height:0; padding:0; }
+      .link-box{ display:flex; gap:8px; }
+      .link-box input{ flex:1; font-size:13px; min-height:46px; }
+      #toast{
+        position:fixed; left:50%; bottom:calc(26px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+        transform:translateX(-50%) translateY(16px); z-index:9; opacity:0; pointer-events:none;
+        background:rgba(14,10,26,.92); color:var(--ink); border:1px solid var(--line);
+        padding:11px 20px; border-radius:999px; font-size:14.5px; letter-spacing:.06em;
+        transition:opacity .35s ease, transform .35s ease; max-width:88vw; text-align:center;
+      }
+      #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+      @media (max-height:520px){
+        .gift{ font-size:52px; }
+        .fest-big{ font-size:clamp(30px,8vw,44px); }
+        .poem-card{ margin-top:12px; padding:14px 14px 12px; }
+      }
+      @media (prefers-reduced-motion: reduce){
+        .gift,.lantern,.glyph-decor{ animation:none; }
+        .sky-layer{ transition:none; }
+      }
+    </style>
+  </head>
+  <body data-fest="birthday" data-couple="false" data-theme="auto">
+    <div class="sky-layer on" id="skyA" data-sky="birthday"></div>
+    <div class="sky-layer" id="skyB" data-sky="birthday"></div>
+    <canvas id="fx"></canvas>
+
+    <div class="decor decor-newyear lantern l1"><div class="string"></div><div class="body">福</div><div class="tassel"></div></div>
+    <div class="decor decor-newyear lantern l2"><div class="string"></div><div class="body">春</div><div class="tassel"></div></div>
+    <div class="decor decor-midautumn moon"></div>
+    <div class="decor decor-qixi galaxy"></div>
+    <div class="decor decor-christmas tree t1"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+    <div class="decor decor-christmas tree t2"><i class="a"></i><i class="b"></i><i class="c"></i></div>
+    <div class="decor decor-mothers glyph-decor g1">❀</div>
+    <div class="decor decor-mothers glyph-decor g2">❀</div>
+    <div class="decor decor-fathers glyph-decor g1">松</div>
+    <div class="decor decor-fathers glyph-decor g2">松</div>
+    <div class="decor decor-teacher glyph-decor g1">✎</div>
+    <div class="decor decor-teacher glyph-decor g2">✎</div>
+    <div class="decor decor-graduation glyph-decor g1">✦</div>
+    <div class="decor decor-graduation glyph-decor g2">✦</div>
+    <div class="decor decor-proposal glyph-decor g1">❤</div>
+    <div class="decor decor-proposal glyph-decor g2">❤</div>
+    <div class="decor decor-confession glyph-decor g1">❤</div>
+    <div class="decor decor-confession glyph-decor g2">❤</div>
+    <div class="decor decor-valentine glyph-decor g1">❤</div>
+    <div class="decor decor-valentine glyph-decor g2">❤</div>
+
+    <button class="sound-btn" id="soundBtn" aria-label="开关音乐">♪</button>
+
+    <main id="stage" aria-hidden="true">
+      <nav class="fest-tabs" id="festTabs" aria-label="节日选择"></nav>
+      <div class="stage-head">
+        <h1 class="fest-big" id="festBig">生日快乐</h1>
+        <p class="fest-sub" id="festSub">愿你岁岁平安，年年有今朝</p>
+      </div>
+      <div class="name-big" id="nameBig"></div>
+      <p class="greet" id="greetText"></p>
+
+      <div id="photoWrap" hidden>
+        <figure>
+          <img id="photoImg" alt="上传的纪念照片" />
+          <figcaption id="photoCap">我们的纪念</figcaption>
+        </figure>
+      </div>
+
+      <section class="poem-card" id="poemCard">
+        <div id="poemLines"></div>
+        <div class="seal" id="sealText">生日<br />快乐</div>
+        <p class="poem-hint" id="poemHint">每句首字连起来，就是 TA 的名字</p>
+      </section>
+
+      <div class="controls">
+        <button class="btn btn-main" id="finaleBtn">终极烟花大秀</button>
+        <button class="btn btn-ghost" id="replayBtn">再放一场</button>
+        <button class="btn btn-ghost" id="customBtn">定制祝福</button>
+        <button class="btn btn-ghost" id="fsBtn">全屏</button>
+      </div>
+      <p class="tap-hint">点一下屏幕任意处，也能亲手放一朵烟花</p>
+    </main>
+
+    <div id="cover">
+      <div class="cover-box">
+        <span class="gift" id="coverIcon" aria-hidden="true">🎁</span>
+        <h1 class="cover-title" id="coverTitle">一份生日惊喜</h1>
+        <p class="cover-sub" id="coverSub">点开有满屏烟花，还有一首只属于 TA 的诗</p>
+        <nav class="fest-tabs" id="coverTabs" aria-label="选择节日"></nav>
+        <label for="coverName" id="coverNameLabel">写给谁（名字会变成藏头诗和烟花）</label>
+        <input id="coverName" type="text" maxlength="6" placeholder="比如：小美" autocomplete="off" />
+        <div class="partner-field">
+          <label for="coverPartner">女方名字</label>
+          <input id="coverPartner" type="text" maxlength="6" placeholder="比如：织女" autocomplete="off" />
+        </div>
+        <label for="coverMsg">想说的话（可不填）</label>
+        <textarea id="coverMsg" rows="2" maxlength="60" placeholder="比如：新的一岁，要闪闪发光呀"></textarea>
+        <button class="btn btn-main" id="openBtn">拆开惊喜</button>
+      </div>
+    </div>
+
+    <div id="sheetWrap" role="dialog" aria-modal="true" aria-label="定制祝福">
+      <div id="sheetDim"></div>
+      <div class="sheet">
+        <h2>定制这份惊喜</h2>
+        <label for="fName" id="sheetNameLabel">TA 的名字</label>
+        <input id="fName" type="text" maxlength="6" autocomplete="off" />
+        <div class="partner-field">
+          <label for="fPartner">女方名字</label>
+          <input id="fPartner" type="text" maxlength="6" autocomplete="off" />
+        </div>
+        <label for="fMsg">祝福语</label>
+        <textarea id="fMsg" rows="2" maxlength="60"></textarea>
+        <label for="fTheme">烟花主题配色</label>
+        <select id="fTheme">
+          <option value="auto">跟随节日</option>
+          <option value="gold">鎏金盛典</option>
+          <option value="pink">粉樱甜心</option>
+          <option value="blue">星蓝梦幻</option>
+        </select>
+        <label>纪念照片（只在本机预览，不会上传）</label>
+        <div class="photo-row">
+          <span class="btn btn-ghost file-btn">选择照片<input id="fPhoto" type="file" accept="image/*" /></span>
+          <img class="photo-thumb" id="photoThumb" alt="" />
+          <button class="btn btn-ghost" id="removePhoto" type="button" style="display:none;">移除照片</button>
+        </div>
+        <label>藏头诗预览</label>
+        <div class="poem-preview" id="poemPreview"></div>
+        <div class="row">
+          <button class="btn btn-ghost" id="shufflePoem">换一首</button>
+          <button class="btn btn-main" id="applyBtn">应用并放烟花</button>
+        </div>
+        <label for="fBase">你的页面地址（把本页部署到自己域名后填这里，生成的专属链接就指向它）</label>
+        <input id="fBase" type="text" placeholder="比如：https://你的域名/yanhua.html" autocomplete="off" />
+        <label>专属链接（发给 TA，点开就是这份惊喜）</label>
+        <div class="link-box">
+          <input id="linkOut" type="text" readonly />
+          <button class="btn btn-main" id="copyLinkBtn" type="button">复制链接</button>
+        </div>
+        <button class="btn btn-ghost" id="closeSheet" style="width:100%;margin-top:12px;">关闭</button>
+        <p class="price-note">售卖参考：基础版 9.9 元（换名字＋祝福语）· 定制版 19.9–29.9 元（专属藏头诗＋名字烟花＋照片＋指定节日与主题）。把专属链接发到聊天里，对方点开就是满屏特效。</p>
+      </div>
+    </div>
+
+    <div id="toast" role="status"></div>
+
+    <script>
+    "use strict";
+    /* ================= data：12 套节日 ================= */
+    var FESTS = {
+      newyear: {
+        label:"过新年", big:"新年快乐", coverTitle:"一份新年惊喜", coverSub:"点开有满屏烟花，还有一首只属于 TA 的诗",
+        sub:"爆竹声中一岁除，春风送暖入屠苏", icon:"🧧", seal:"新年<br>快乐",
+        greet:"{name}，新的一年，愿你平安喜乐，万事顺遂，好运一整年。",
+        colors:["#ffd23f","#ff7847","#ff4757","#ffe9a8","#ff9f43"], ambient:"dust", shape:"willow",
+        suffixes:["岁迎春福满门","年纳福喜盈门","迎春纳福万事兴","辞旧迎新好运来","踏雪寻梅报春归","灯映万家团圆夜","鼓震九州贺新春","酒满杯中祝安康","程万里鹏程起","祥云绕户喜临门","爆竹声里辞旧岁","红梅点点报春来"],
+        melody:[[523,.18],[587,.18],[659,.18],[784,.3],[659,.18],[784,.18],[880,.42],[784,.18],[659,.18],[587,.18],[523,.5]]
+      },
+      birthday: {
+        label:"生日", big:"生日快乐", coverTitle:"一份生日惊喜", coverSub:"点开有满屏烟花，还有一首只属于 TA 的诗",
+        sub:"愿你岁岁平安，年年有今朝", icon:"🎁", seal:"生日<br>快乐",
+        greet:"{name}，生日快乐！新的一岁，愿你被爱包围，好运连连。",
+        colors:["#ffd166","#ff7bac","#a0e7ff","#c77dff","#ffe5ec"], ambient:"confetti", shape:"burst",
+        suffixes:["辰良时岁月甜","日晴朗笑开颜","星作伴梦常圆","逢良辰福星照","风送暖入心田","月同辉共婵娟","花似锦映红颜","光灿烂照前程","语轻柔诉挂牵","颜常驻岁无忧","安喜乐常相伴","乐无边福绵长"],
+        melody:[[392,.28],[392,.14],[440,.42],[392,.42],[523,.42],[494,.6],[392,.28],[392,.14],[440,.42],[392,.42],[587,.42],[523,.6]]
+      },
+      valentine: {
+        label:"情人节", big:"情人节快乐", coverTitle:"一份心动惊喜", coverSub:"点开有满屏爱心烟花，还有一首只属于你们俩的诗",
+        sub:"玫瑰与星光，都不及你", icon:"💝", seal:"情人<br>节",
+        greet:"{name}和{partner}，情人节快乐。遇见你之后，每一天都像今天一样心动。",
+        colors:["#ff4d6d","#ff8fa3","#ffb3c6","#ffd6a5","#ff7096"], ambient:"petal", shape:"heart",
+        suffixes:["动心弦意绵绵","意相逢在人间","生一世一双人","月为凭寄相思","风传情入梦来","花赠卿表寸心","生欢喜为一人","世长情永不移","眸含笑映星辰","心相印手相牵","诺千金不负卿","颜如玉伴华年"],
+        melody:[[523,.4],[659,.4],[784,.4],[659,.4],[880,.6],[784,.4],[659,.4],[587,.8]]
+      },
+      qixi: {
+        label:"七夕", big:"七夕快乐", coverTitle:"一份七夕惊喜", coverSub:"点开有银河与流星，还有一首只属于你们俩的诗",
+        sub:"金风玉露一相逢，便胜却人间无数", icon:"🌌", seal:"七夕<br>鹊桥",
+        greet:"{name}和{partner}，七夕快乐。隔着银河也要奔向你，今晚的星光都为你们俩亮。",
+        colors:["#cdb4ff","#7bd0ff","#ffafcc","#a2d2ff","#e0aaff"], ambient:"star", shape:"heart",
+        suffixes:["河滚烫寄相思","夕鹊桥会佳人","风玉露胜无数","星作证月为盟","渡银河来见你","眸星河皆温柔","生一世一双人","诺如星永不落","梦织就鹊桥长","心相印隔河望","缘千里一线牵","颜如月映清辉"],
+        melody:[[440,.45],[523,.45],[659,.45],[784,.7],[659,.45],[523,.45],[440,.9]]
+      },
+      midautumn: {
+        label:"中秋", big:"中秋快乐", coverTitle:"一份中秋惊喜", coverSub:"点开有月亮与烟花，还有一首只属于 TA 的诗",
+        sub:"但愿人长久，千里共婵娟", icon:"🥮", seal:"中秋<br>团圆",
+        greet:"{name}，中秋快乐。月亮慢慢变圆，事事慢慢如愿，我们团团圆圆。",
+        colors:["#ffe3a3","#f4a950","#a8dadc","#ffd6a5","#fefae0"], ambient:"dust", shape:"ring",
+        suffixes:["秋月明寄相思","圆月升照团圆","夜清辉洒人间","家灯火话团圆","饼香里藏甜蜜","桂飘香秋意浓","月当空共婵娟","愿长久永安康","影成双人不孤","思悠悠随月明","福满堂喜盈门","安岁岁常欢愉"],
+        melody:[[392,.45],[440,.45],[523,.45],[587,.7],[523,.45],[440,.45],[392,.9]]
+      },
+      christmas: {
+        label:"圣诞", big:"圣诞快乐", coverTitle:"一份圣诞惊喜", coverSub:"点开有雪花与烟花，还有一首只属于 TA 的诗",
+        sub:"铃儿响叮当，平安又喜乐", icon:"🎄", seal:"圣诞<br>快乐",
+        greet:"{name}，圣诞快乐！愿你收到的每一份礼物里，都藏着被爱的证据。",
+        colors:["#ffe66d","#ff5964","#6bf178","#ffffff","#ffd23f"], ambient:"snow", shape:"burst",
+        suffixes:["诞铃儿响叮当","夜雪花落肩头","树挂满小星星","光闪闪照归途","袜塞满甜蜜糖","歌声里传祝福","鹿铃响送礼忙","火炉边话暖阳","愿成真在今朝","安喜乐岁岁长","雪纷飞梦洁白","钟声里迎新年"],
+        melody:[[659,.25],[659,.25],[659,.5],[659,.25],[659,.25],[659,.5],[659,.25],[784,.25],[523,.35],[587,.15],[659,1]]
+      },
+      mothers: {
+        label:"母亲节", big:"母亲节快乐", coverTitle:"一份给妈妈的惊喜", coverSub:"点开有花瓣与烟花，还有一首只属于妈妈的诗",
+        sub:"谁言寸草心，报得三春晖", icon:"🌷", seal:"母亲<br>节",
+        greet:"{name}，母亲节快乐！谢谢你把最好的都给了我，愿你健康平安，笑口常开。",
+        colors:["#ff8fab","#ffb3c6","#ffd6a5","#ffc2d1","#ffe5ec"], ambient:"petal", shape:"heart",
+        suffixes:["恩深似海难忘","爱如春风暖心","鬓染霜花笑靥","手织毛衣最暖","饭香满屋团圆","康乃馨报春晖","福如东海长流","安康喜乐常伴","笑映朝阳花开","心装儿女天涯","岁月温柔慈颜","语轻声细关情"],
+        melody:[[523,.4],[587,.4],[659,.4],[587,.4],[523,.4],[440,.4],[392,.45],[440,.45],[523,.9]]
+      },
+      fathers: {
+        label:"父亲节", big:"父亲节快乐", coverTitle:"一份给爸爸的惊喜", coverSub:"点开有金色烟花，还有一首只属于爸爸的诗",
+        sub:"父爱如山，沉默而厚重", icon:"👔", seal:"父亲<br>节",
+        greet:"{name}，父亲节快乐！你是我心里的那座山，愿你身体硬朗，万事顺心。",
+        colors:["#ffd23f","#f4a950","#a8dadc","#e0a458","#ffe3a3"], ambient:"dust", shape:"willow",
+        suffixes:["爱如高山巍峨","恩重如山难报","肩挑风雨护家","手掌粗糙心软","背影高大如山","沉默深处是爱","福寿安康常伴","笑看儿女成长","酒一杯敬岁月","车马劳顿为家","鬓角白发如霜","心宽体健最福"],
+        melody:[[392,.4],[440,.4],[494,.4],[523,.7],[494,.4],[440,.4],[392,.45],[440,.45],[392,.9]]
+      },
+      teacher: {
+        label:"教师节", big:"教师节快乐", coverTitle:"一份给老师的惊喜", coverSub:"点开有星光与烟花，还有一首只属于老师的诗",
+        sub:"桃李不言，下自成蹊", icon:"📚", seal:"教师<br>节",
+        greet:"{name}老师，教师节快乐！三尺讲台育桃李，愿您桃李满天下，身体健康。",
+        colors:["#8ec5ff","#ffd166","#a7e8bd","#cdb4ff","#fff3b0"], ambient:"star", shape:"ring",
+        suffixes:["恩如灯塔指路","德如春雨润物","书声琅琅满堂","笔耕不辍育人","桃李芬芳满园","烛光照亮前程","讲台三尺春秋","粉笔无言写爱","园丁辛勤浇灌","学子铭记师恩","风骨清正如兰","愿君安康喜乐"],
+        melody:[[523,.3],[659,.3],[784,.3],[659,.3],[880,.5],[784,.3],[659,.45],[587,.45],[523,.9]]
+      },
+      graduation: {
+        label:"毕业季", big:"毕业快乐", coverTitle:"一份毕业惊喜", coverSub:"点开有彩带与烟花，还有一首只属于 TA 的诗",
+        sub:"此去星辰大海，前程锦绣如画", icon:"🎓", seal:"毕业<br>快乐",
+        greet:"{name}，毕业快乐！这一程告一段落，下一程山高水长，愿你勇敢追梦。",
+        colors:["#7bd0ff","#ffd166","#ff8fa3","#a7e8bd","#cdb4ff"], ambient:"confetti", shape:"burst",
+        suffixes:["程万里自今始","风正劲好扬帆","云直上九万里","梦为马趁年华","华年正好逐光","星作伴赴山海","帆影远向天涯","歌声里别同窗","书生意气未改","笑别离向未来","志在四方莫停","光万丈在前方"],
+        melody:[[523,.25],[659,.25],[784,.25],[1047,.5],[784,.25],[659,.25],[784,.45],[880,.45],[1047,.9]]
+      },
+      proposal: {
+        label:"求婚", big:"嫁给我好吗", coverTitle:"一份求婚惊喜", coverSub:"点开有爱心烟花，还有一首只属于你们俩的诗",
+        sub:"余生很长，我只想和你一起走", icon:"💍", seal:"求婚<br>之约",
+        greet:"{name}想对{partner}说：从今天起，把往后余生都交到彼此手里。嫁给我，好吗？",
+        colors:["#ffb3c6","#ffd6a5","#ffffff","#ff8fa3","#ffd166"], ambient:"petal", shape:"heart",
+        suffixes:["生一世一双人","戒指圈住余生","愿得一人白首","诺千金不负卿","手相牵过四季","心相许共白头","婚纱披上那天","嫁衣如火映颜","余生请多指教","爱是柴米油盐","家灯火候君归","老来相伴黄昏"],
+        melody:[[659,.4],[784,.4],[880,.4],[784,.4],[1047,.7],[880,.4],[784,.45],[659,.45],[784,.9]]
+      },
+      confession: {
+        label:"表白", big:"我喜欢你", coverTitle:"一份表白惊喜", coverSub:"点开有心动烟花，还有一首只属于你们俩的诗",
+        sub:"喜欢是藏不住的，会从眼睛里跑出来", icon:"💌", seal:"表白<br>心动",
+        greet:"{name}想对{partner}说：喜欢你，是我做过最勇敢的事。做我女朋友，好吗？",
+        colors:["#ff8fa3","#ffb3c6","#ffd6a5","#cdb4ff","#ff7096"], ambient:"petal", shape:"heart",
+        suffixes:["欢是心动信号","喜藏不住眼底","心跳漏了一拍","动如小鹿乱撞","话到嘴边成诗","书难达意万一","信写满了喜欢","眼里星河滚烫","慕如朝阳初升","白月光落心头","首情诗赠予你","诺护你岁岁安"],
+        melody:[[440,.35],[523,.35],[659,.35],[784,.5],[659,.35],[523,.35],[440,.45],[523,.45],[659,.9]]
+      }
+    };
+    var ORDER = ["newyear","birthday","valentine","qixi","midautumn","christmas","mothers","fathers","teacher","graduation","proposal","confession"];
+    // 双人版节日：两个名字框，诗用双方名字拼接
+    var COUPLE = {
+      qixi:{ m:"牛郎", f:"织女" },
+      valentine:{ m:"林逸", f:"苏晴" },
+      proposal:{ m:"子轩", f:"雨桐" },
+      confession:{ m:"浩然", f:"欣怡" }
+    };
+    var THEME_COLORS = {
+      gold:["#ffd23f","#ff9f43","#ffe9a8","#ffb84d","#fff3b0"],
+      pink:["#ff8fab","#ffb3c6","#ffd6a5","#ff7096","#ffe5ec"],
+      blue:["#7bd0ff","#c77dff","#a2d2ff","#8ec5ff","#e0aaff"]
+    };
+    var DEFAULT_NAMES = ["小寿星","牛郎","织女","林逸","苏晴","子轩","雨桐","浩然","欣怡"];
+
+    /* ================= state ================= */
+    var params = new URLSearchParams(location.search);
+    var state = {
+      fest: FESTS[params.get("fest")] ? params.get("fest") : "birthday",
+      name: (params.get("name") || "小寿星").slice(0,6),
+      partner: (params.get("partner") || params.get("name2") || "织女").slice(0,6),
+      msg: params.get("msg") || "",
+      theme: THEME_COLORS[params.get("theme")] ? params.get("theme") : "auto",
+      poemSeed: 0,
+      sound: true,
+      opened: false,
+      photo: null
+    };
+    if(COUPLE[state.fest] && !params.get("name")){ state.name = COUPLE[state.fest].m; state.partner = COUPLE[state.fest].f; }
+    function fest(){ return FESTS[state.fest]; }
+    function isCouple(){ return !!COUPLE[state.fest]; }
+    function colors(){ return state.theme!=="auto" ? THEME_COLORS[state.theme] : fest().colors; }
+    function poemName(){ return isCouple() ? state.name + state.partner : state.name; }
+    function greetText(){
+      if(state.msg) return state.msg;
+      return fest().greet.replace("{name}", state.name).replace("{partner}", state.partner);
+    }
+
+    /* ================= poem ================= */
+    // 行数严格等于名字字数：第 i 句以名字第 i 个字开头（双人版用双方名字拼接）
+    function makePoem(name, festKey, seed){
+      var bank = FESTS[festKey].suffixes;
+      var lines = [];
+      for(var i=0;i<name.length;i++){
+        var sfx = bank[(seed*3 + i*5 + name.charCodeAt(i)) % bank.length];
+        lines.push(name[i] + sfx);
+      }
+      return lines;
+    }
+    function poemHTML(lines){
+      return lines.map(function(l){
+        return "<b>"+escapeHTML(l[0])+"</b>"+escapeHTML(l.slice(1));
+      }).join("<br>");
+    }
+    function escapeHTML(s){ return String(s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+    /* ================= canvas fireworks ================= */
+    var canvas = document.getElementById("fx"), ctx = canvas.getContext("2d");
+    var W=0,H=0,DPR=1;
+    var REDUCED = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function resize(){
+      var mobile = window.innerWidth < 820 || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      DPR = Math.min(window.devicePixelRatio||1, mobile ? 1.5 : 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.round(W*DPR); canvas.height = Math.round(H*DPR);
+      ctx.setTransform(DPR,0,0,DPR,0,0);
+    }
+    window.addEventListener("resize", resize); resize();
+
+    var particles=[], rockets=[], ambients=[];
+    var MAX_PARTICLES = 2600, MAX_PER_CHAR = 240;
+    function rand(a,b){ return a + Math.random()*(b-a); }
+    function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+    function launch(x, y, kind, opts){
+      opts = opts||{};
+      rockets.push({
+        x: x!=null?x:rand(W*0.15,W*0.85), y: H+10,
+        tx: x!=null?x:rand(W*0.15,W*0.85), ty: y!=null?y:rand(H*0.14,H*0.42),
+        vx:0, vy:rand(-13.5,-11), kind:kind||"burst",
+        color: opts.color||pick(colors()), char:opts.char||null, scale:opts.scale||0, hue:Math.random()*360
+      });
+      var r = rockets[rockets.length-1];
+      r.vx = (r.tx - r.x)/46;
+    }
+    function explode(r){
+      if(r.kind==="heart"){
+        var n=90, s=Math.min(W,H)/46;
+        for(var i=0;i<n;i++){
+          var t=(i/n)*Math.PI*2;
+          var hx=16*Math.pow(Math.sin(t),3);
+          var hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+          // 速度系数 0.04：爱心轮廓收得住、炸开后仍可辨认
+          particles.push({x:r.tx,y:r.ty,vx:hx*s*0.04,vy:-hy*s*0.04,life:1,decay:rand(.007,.012),size:rand(1.6,2.6),color:pick(["#ff4d6d","#ff8fa3","#ffb3c6","#ff7096"]),grav:.012,drag:.985,tw:true});
+        }
+      } else if(r.kind==="text" && r.char){
+        textParticles(r.char, r.tx, r.ty, r.color, r.scale);
+      } else if(r.kind==="ring"){
+        var m=70;
+        for(var j=0;j<m;j++){
+          var a=(j/m)*Math.PI*2, sp=rand(3.4,3.9);
+          particles.push({x:r.tx,y:r.ty,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:rand(.01,.016),size:rand(1.6,2.4),color:r.color,grav:.02,drag:.99,tw:true});
+        }
+        burst(r.tx,r.ty,r.color,26,2.2);
+      } else if(r.kind==="willow"){
+        for(var k=0;k<80;k++){
+          var a2=Math.random()*Math.PI*2, sp2=rand(.6,4.6);
+          particles.push({x:r.tx,y:r.ty,vx:Math.cos(a2)*sp2,vy:Math.sin(a2)*sp2,life:1,decay:rand(.004,.008),size:rand(1.4,2.2),color:pick(["#ffd23f","#ffe9a8","#ffb84d"]),grav:.045,drag:.985,tw:true});
+        }
+      } else {
+        burst(r.tx, r.ty, r.color, REDUCED?55:90, 5.2);
+        if(Math.random()<.5) burst(r.tx, r.ty, pick(colors()), 40, 3.2);
+      }
+    }
+    function burst(x,y,color,count,power){
+      for(var i=0;i<count;i++){
+        var a=Math.random()*Math.PI*2, sp=rand(.5,1)*power*Math.sqrt(Math.random());
+        particles.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:rand(.007,.015),size:rand(1.5,2.8),color:color,grav:.028,drag:.982,tw:Math.random()<.6});
+      }
+    }
+    function textParticles(ch, cx, cy, color, scale){
+      var off=document.createElement("canvas"); off.width=off.height=140;
+      var o=off.getContext("2d");
+      o.font="900 104px 'Songti SC','STSong','Noto Serif SC',serif"; o.textAlign="center"; o.textBaseline="middle";
+      o.fillStyle="#fff"; o.fillText(ch,70,76);
+      var data=o.getImageData(0,0,140,140).data, pts=[];
+      for(var y=0;y<140;y+=4) for(var x=0;x<140;x+=4){
+        if(data[(y*140+x)*4+3]>120) pts.push([x-70,y-70]);
+      }
+      // 单字粒子数上限：超了就等距抽稀
+      if(pts.length>MAX_PER_CHAR){
+        var stride=pts.length/MAX_PER_CHAR, slim=[];
+        for(var i=0;i<pts.length;i+=stride) slim.push(pts[Math.floor(i)]);
+        pts=slim;
+      }
+      var sc = scale>0 ? scale : Math.min(W,H)/300;
+      pts.forEach(function(p){
+        particles.push({x:cx,y:cy,vx:rand(-1,1),vy:rand(-1,1),
+          tx:cx+p[0]*sc, ty:cy+p[1]*sc, life:1, decay:rand(.006,.01),
+          size:rand(1.7,2.6), color:color, grav:0, drag:.9, text:true, tw:true});
+      });
+    }
+    // 名字烟花布局：按字宽算间距，粒子云不重叠；字多时自动分两行
+    function nameLayout(count){
+      var availW = W*0.92;
+      var baseScale = Math.min(W,H)/320;
+      var rows = [[]];
+      var perRow = count;
+      if(count>=5){ perRow = Math.ceil(count/2); rows = [[],[]]; }
+      var step = perRow>1 ? Math.min(availW/perRow, 150) : 0;
+      // 单字粒子云宽约 112*scale，scale 必须让云宽 <= step
+      var scale = step>0 ? Math.min(baseScale, step/114) : baseScale;
+      if(scale<0.3) scale=0.3;
+      var items=[];
+      for(var i=0;i<count;i++){
+        var rowIdx = rows.length===1 ? 0 : (i<perRow?0:1);
+        var idxInRow = rows.length===1 ? i : (i<perRow?i:i-perRow);
+        var rowCount = rows.length===1 ? count : (rowIdx===0?perRow:count-perRow);
+        var sx = rowCount>1 ? W/2 - step*(rowCount-1)/2 + step*idxInRow : W/2;
+        var sy = rows.length===1 ? H*0.26 : (rowIdx===0 ? H*0.19 : H*0.37);
+        items.push({x:sx, y:sy, scale:scale});
+      }
+      return items;
+    }
+    function meteor(){
+      var x=rand(W*0.1,W*0.8), y=rand(0,H*0.25), vx=rand(5,8)*(Math.random()<.5?-1:1), vy=rand(2.4,3.6);
+      for(var i=0;i<26;i++){
+        particles.push({x:x-vx*i*1.4, y:y-vy*i*1.4, vx:vx*rand(.92,1), vy:vy*rand(.92,1), life:1-i*0.03, decay:rand(.014,.02), size:rand(1.2,2.2), color:"#cfe8ff", grav:0, drag:1, tw:false});
+      }
+    }
+    function spawnAmbient(){
+      var mode=fest().ambient;
+      var p={x:rand(0,W), y:-10, life:1, decay:.002, text:false, tw:false, grav:0, drag:1, sway:rand(0,Math.PI*2)};
+      if(mode==="snow"){ p.vx=rand(-.3,.3); p.vy=rand(.7,1.7); p.size=rand(1.4,3.2); p.color="rgba(255,255,255,.9)"; p.shape="dot"; }
+      else if(mode==="petal"){ p.vx=rand(-.8,-.2); p.vy=rand(.8,1.5); p.size=rand(3,5.5); p.color="rgba(255,150,175,.85)"; p.shape="petal"; }
+      else if(mode==="confetti"){ p.vx=rand(-.5,.5); p.vy=rand(1,2); p.size=rand(2.4,4); p.color=pick(colors()); p.shape="rect"; }
+      else if(mode==="star"){ p.vx=0; p.vy=0; p.y=rand(0,H*0.6); p.size=rand(.8,1.9); p.color="rgba(220,230,255,.95)"; p.shape="dot"; p.decay=rand(.002,.005); }
+      else { p.vx=rand(-.25,.25); p.vy=rand(-.5,-.2); p.y=H+10; p.size=rand(1.2,2.6); p.color="rgba(255,214,120,.8)"; p.shape="dot"; }
+      ambients.push(p);
+      if(ambients.length>100) ambients.splice(0, ambients.length-100);
+    }
+    /* ---------- rAF：封面未打开 / 页面隐藏时暂停，弱动效降频 ---------- */
+    var frame=0, rafId=null, loopRunning=false;
+    function tick(){
+      if(!loopRunning) return;
+      rafId=requestAnimationFrame(tick);
+      frame++;
+      if(REDUCED && frame%2===1) return; // 弱动效：隔帧更新
+      ctx.clearRect(0,0,W,H);
+      if(frame%7===0 && !REDUCED) spawnAmbient();
+      for(var i=rockets.length-1;i>=0;i--){
+        var r=rockets[i];
+        r.x+=r.vx; r.y+=r.vy; r.vy+=0.14;
+        ctx.beginPath(); ctx.arc(r.x,r.y,2.2,0,7); ctx.fillStyle=r.color; ctx.fill();
+        particles.push({x:r.x,y:r.y,vx:rand(-.3,.3),vy:rand(0,.6),life:.5,decay:.05,size:1.3,color:r.color,grav:0,drag:1,tw:false});
+        if(r.vy>=-1.2 || r.y<=r.ty){ explode(r); rockets.splice(i,1); }
+      }
+      for(var j=particles.length-1;j>=0;j--){
+        var p=particles[j];
+        if(p.text){
+          p.x += (p.tx-p.x)*0.12 + p.vx*0.2; p.y += (p.ty-p.y)*0.12 + p.vy*0.2;
+        } else {
+          p.vx*=p.drag; p.vy=p.vy*p.drag + p.grav; p.x+=p.vx; p.y+=p.vy;
+        }
+        p.life-=p.decay;
+        if(p.life<=0){ particles.splice(j,1); continue; }
+        var a=p.tw ? p.life*(0.55+0.45*Math.sin(frame*0.35+j)) : p.life;
+        ctx.globalAlpha=Math.max(a,0);
+        ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,7); ctx.fillStyle=p.color; ctx.fill();
+      }
+      ctx.globalAlpha=1;
+      for(var k=ambients.length-1;k>=0;k--){
+        var q=ambients[k];
+        q.sway+=0.02; q.x+=q.vx+Math.sin(q.sway)*0.4; q.y+=q.vy; q.life-=q.decay;
+        if(q.y>H+14||q.life<=0){ ambients.splice(k,1); continue; }
+        ctx.globalAlpha=Math.min(1,q.life+0.3);
+        ctx.fillStyle=q.color;
+        if(q.shape==="rect"){ ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(q.sway); ctx.fillRect(-q.size/2,-q.size/4,q.size,q.size/2); ctx.restore(); }
+        else if(q.shape==="petal"){ ctx.beginPath(); ctx.ellipse(q.x,q.y,q.size,q.size*0.55,q.sway,0,7); ctx.fill(); }
+        else { ctx.beginPath(); ctx.arc(q.x,q.y,q.size,0,7); ctx.fill(); }
+      }
+      ctx.globalAlpha=1;
+      if(particles.length>MAX_PARTICLES) particles.splice(0, particles.length-MAX_PARTICLES);
+    }
+    function startLoop(){ if(loopRunning) return; loopRunning=true; rafId=requestAnimationFrame(tick); }
+    function stopLoop(){ loopRunning=false; if(rafId) cancelAnimationFrame(rafId); rafId=null; }
+    document.addEventListener("visibilitychange", function(){
+      if(document.hidden) stopLoop();
+      else if(state.opened) startLoop();
+    });
+
+    // 点屏放烟花：监听挂在 document 上，排除按钮 / 输入框 / 弹层 / 封面
+    document.addEventListener("pointerdown", function(e){
+      if(!state.opened) return;
+      if(e.target.closest("button, input, textarea, select, label, a, .sheet, #sheetWrap, #cover")) return;
+      var y=Math.max(56, Math.min(e.clientY, H-30));
+      launch(e.clientX, y, Math.random()<.22?"heart":"burst");
+      pop();
+    });
+
+    /* ================= music (WebAudio) ================= */
+    var audioCtx=null, musicTimer=null, noteIdx=0;
+    function ensureAudio(){
+      if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+      if(audioCtx && audioCtx.state==="suspended") audioCtx.resume();
+    }
+    function playNote(freq, t, dur){
+      if(!audioCtx) return;
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type="triangle"; o.frequency.value=freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+dur*0.95);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t+dur);
+    }
+    function pop(){
+      if(!state.sound) return; ensureAudio(); if(!audioCtx) return;
+      var t=audioCtx.currentTime;
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.type="sine"; o.frequency.setValueAtTime(rand(500,900), t);
+      o.frequency.exponentialRampToValueAtTime(120, t+0.18);
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t+0.2);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+0.22);
+    }
+    function startMusic(){
+      stopMusic(); ensureAudio(); if(!audioCtx||!state.sound) return;
+      noteIdx=0;
+      function next(){
+        if(!state.sound) return;
+        var m=fest().melody, n=m[noteIdx % m.length]; noteIdx++; // 每拍现读当前节日旋律：切节日不重启也跟得上
+        playNote(n[0], audioCtx.currentTime, n[1]*1.05);
+        if(noteIdx % m.length===0 && noteIdx>0){ musicTimer=setTimeout(next, 900); }
+        else musicTimer=setTimeout(next, n[1]*1000);
+      }
+      next();
+    }
+    function stopMusic(){ if(musicTimer){ clearTimeout(musicTimer); musicTimer=null; } }
+
+    /* ================= show sequence ================= */
+    var showToken=0;
+    function wait(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
+    function shapeKind(){ return fest().shape || "burst"; }
+    function showLine(idx){
+      var els=document.querySelectorAll(".poem-line");
+      if(els[idx]) els[idx].classList.add("show");
+    }
+    async function runShow(grand){
+      var token=++showToken;
+      var lines=makePoem(poemName(), state.fest, state.poemSeed);
+      renderPoem(lines, false);
+      // 时序：名字大字开场即登场，第一句诗立刻出现，不等烟花放完
+      renderName(true);
+      showLine(0);
+      for(var i=0;i<3;i++){ launch(null,null,"burst"); await wait(240); if(token!==showToken) return; }
+      await wait(420); if(token!==showToken) return;
+      launch(W/2, H*0.3, shapeKind()); pop();
+      if(lines.length>1) showLine(1);
+      await wait(800); if(token!==showToken) return;
+      // 名字烟花前清掉杂粒子，给文字粒子留足 cap
+      particles = particles.filter(function(p){ return p.text; });
+      var seq=state.name.split("").map(function(ch){ return {char:ch}; });
+      if(isCouple()){
+        seq.push({heart:true});
+        state.partner.split("").forEach(function(ch){ seq.push({char:ch}); });
+      }
+      var layout=nameLayout(seq.length);
+      var lineIdx=2;
+      for(var c=0;c<seq.length;c++){
+        var pos=layout[c];
+        if(seq[c].heart){ launch(pos.x, pos.y, "heart"); }
+        else launch(pos.x, pos.y, "text", {char:seq[c].char, color:colors()[c % colors().length], scale:pos.scale});
+        pop();
+        // 诗句随烟花逐句出现
+        if(lineIdx<lines.length){ showLine(lineIdx); lineIdx++; }
+        await wait(560); if(token!==showToken) return;
+      }
+      await wait(350); if(token!==showToken) return;
+      for(var l=lineIdx;l<lines.length;l++){ showLine(l); await wait(280); if(token!==showToken) return; }
+      if(state.fest==="qixi"||state.fest==="midautumn"||state.fest==="teacher"){ meteor(); setTimeout(meteor,350); setTimeout(meteor,750); }
+      if(grand){
+        await wait(400); if(token!==showToken) return;
+        // 终极大秀分批放：每批 3 发，避免同帧粒子爆炸
+        var kinds=["burst","heart","ring","willow"];
+        for(var v=0;v<12;v+=3){
+          for(var b=0;b<3;b++) launch(null,null,kinds[(v+b)%4]);
+          if(v%6===0) pop();
+          await wait(360); if(token!==showToken) return;
+        }
+        launch(W/2, H*0.3, "text", {char:fest().seal.replace(/<br\s*\/?>/g,"")[0]||"福", color:colors()[0]});
+      }
+    }
+    function renderName(animate){
+      var el=document.getElementById("nameBig");
+      var parts=state.name.split("").map(function(ch){ return {ch:ch}; });
+      if(isCouple()){
+        parts.push({ch:"♥", heart:true});
+        state.partner.split("").forEach(function(ch){ parts.push({ch:ch}); });
+      }
+      el.innerHTML=parts.map(function(p){ return '<span'+(p.heart?' class="heart-mark"':"")+">"+escapeHTML(p.ch)+"</span>"; }).join("");
+      if(animate){
+        el.querySelectorAll("span").forEach(function(s,i){ setTimeout(function(){ s.classList.add("pop"); }, i*170); });
+      } else {
+        el.querySelectorAll("span").forEach(function(s){ s.style.opacity=0; });
+      }
+    }
+    function renderPoem(lines, showAll){
+      var box=document.getElementById("poemLines");
+      box.innerHTML=lines.map(function(l){
+        return '<div class="poem-line'+(showAll?" show":"")+'"><b>'+escapeHTML(l[0])+"</b>"+escapeHTML(l.slice(1))+"</div>";
+      }).join("");
+    }
+
+    /* ================= UI ================= */
+    var $=function(id){ return document.getElementById(id); };
+    var toastTimer=null;
+    function toast(msg){
+      var t=$("toast"); t.textContent=msg; t.classList.add("show");
+      if(toastTimer) clearTimeout(toastTimer);
+      toastTimer=setTimeout(function(){ t.classList.remove("show"); }, 2400);
+    }
+    function buildTabs(container, onPick){
+      container.innerHTML="";
+      ORDER.forEach(function(key){
+        var b=document.createElement("button");
+        b.className="fest-tab"; b.type="button"; b.textContent=FESTS[key].label;
+        b.setAttribute("aria-pressed", key===state.fest?"true":"false");
+        b.addEventListener("click", function(){ setFest(key); if(onPick) onPick(); });
+        container.appendChild(b);
+      });
+    }
+    function refreshTabs(){
+      document.querySelectorAll(".fest-tabs").forEach(function(nav){
+        nav.querySelectorAll(".fest-tab").forEach(function(b,i){ b.setAttribute("aria-pressed", ORDER[i]===state.fest?"true":"false"); });
+      });
+    }
+    /* ---------- 双层夜空交叉淡入淡出 ---------- */
+    var skyOn=$("skyA");
+    function setSky(key){
+      var next = skyOn===$("skyA") ? $("skyB") : $("skyA");
+      if(next.getAttribute("data-sky")!==key) next.setAttribute("data-sky", key);
+      next.classList.add("on");
+      skyOn.classList.remove("on");
+      skyOn=next;
+    }
+    function setFest(key, fromStage){
+      showToken++; // 先取消正在跑的旧秀，杜绝竞态
+      var wasCoupleDefault = isCouple() && DEFAULT_NAMES.indexOf(state.name)>=0;
+      state.fest=key; // 不重置 poemSeed，换一首的进度保留；音乐不重启，旋律逐拍现读
+      document.body.setAttribute("data-fest", key);
+      document.body.setAttribute("data-couple", isCouple()?"true":"false");
+      if(isCouple() && (wasCoupleDefault || DEFAULT_NAMES.indexOf(state.name)>=0 && !params.get("name"))){
+        state.name=COUPLE[key].m; state.partner=COUPLE[key].f;
+        $("coverName").value=state.name; $("coverPartner").value=state.partner;
+      }
+      setSky(key);
+      var f=fest();
+      $("festBig").textContent=f.big;
+      $("festSub").textContent=f.sub;
+      $("coverTitle").textContent=f.coverTitle;
+      $("coverSub").textContent=f.coverSub;
+      $("coverIcon").textContent=f.icon;
+      $("sealText").innerHTML=f.seal;
+      $("greetText").textContent=greetText();
+      var couple=isCouple();
+      $("coverNameLabel").textContent = couple ? "男方名字（双方名字会变成藏头诗和烟花）" : "写给谁（名字会变成藏头诗和烟花）";
+      $("sheetNameLabel").textContent = couple ? "男方名字" : "TA 的名字";
+      $("poemHint").textContent = couple ? "每句首字连起来，就是你们俩的名字" : "每句首字连起来，就是 TA 的名字";
+      $("coverName").placeholder = couple ? "比如："+COUPLE[key].m : "比如：小美";
+      refreshTabs();
+      syncPreview();
+      if(state.opened){
+        renderPoem(makePoem(poemName(),state.fest,state.poemSeed), true);
+        renderName(true);
+        if(fromStage) runShow(false); // 舞台顶部切换节日：立刻重放一场
+      }
+    }
+    function syncPreview(){
+      $("poemPreview").innerHTML=poemHTML(makePoem(poemName()||"小美", state.fest, state.poemSeed));
+      refreshLink();
+    }
+    /* ---------- 专属链接 ---------- */
+    function buildLink(){
+      // 卖家填自己的部署地址，生成器只负责拼参数；未填地址时不生成链接，避免把参数串当成品链接发出
+      var base = ($("fBase").value || "").trim();
+      var q = new URLSearchParams();
+      q.set("fest", state.fest);
+      q.set("name", state.name);
+      if(isCouple()) q.set("partner", state.partner);
+      if(state.msg) q.set("msg", state.msg);
+      q.set("theme", state.theme);
+      if(!base) return "";
+      return base + (base.indexOf("?")>=0 ? "&" : "?") + q.toString();
+    }
+    function refreshLink(){
+      var el=$("linkOut"); if(!el) return;
+      var link=buildLink();
+      el.value=link;
+      el.placeholder = link ? "" : "先填上面的页面地址，这里会生成完整专属链接";
+    }
+    function copyLink(){
+      var text=buildLink();
+      if(!text){ toast("先填你的页面地址，再复制专属链接"); $("fBase").focus(); return; }
+      $("linkOut").value=text;
+      function done(){ toast("专属链接已复制，发给 TA 就能打开"); }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+      } else { fallbackCopy(text); done(); }
+    }
+    function fallbackCopy(text){
+      var ta=document.createElement("textarea");
+      ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); }catch(e){}
+      document.body.removeChild(ta);
+    }
+
+    buildTabs($("festTabs"), null);
+    buildTabs($("coverTabs"), null);
+    // 舞台顶部切换：setFest 后重放（封面 tab 只切换不放秀）
+    $("festTabs").addEventListener("click", function(e){
+      if(e.target.closest(".fest-tab") && state.opened) runShow(false);
+    });
+
+    $("openBtn").addEventListener("click", function(){
+      var n=$("coverName").value.trim().slice(0,6);
+      if(n) state.name=n;
+      var p=$("coverPartner").value.trim().slice(0,6);
+      if(p) state.partner=p;
+      state.msg=$("coverMsg").value.trim();
+      state.opened=true;
+      var stage=$("stage");
+      stage.classList.add("live");
+      stage.setAttribute("aria-hidden","false");
+      $("cover").classList.add("gone");
+      $("greetText").textContent=greetText();
+      window.scrollTo(0,0);
+      ensureAudio(); startMusic();
+      startLoop();
+      runShow(false);
+    });
+    $("finaleBtn").addEventListener("click", function(){ runShow(true); });
+    $("replayBtn").addEventListener("click", function(){ runShow(false); });
+    $("fsBtn").addEventListener("click", function(){
+      try{
+        if(document.fullscreenElement){ document.exitFullscreen(); }
+        else if(document.documentElement.requestFullscreen){ document.documentElement.requestFullscreen(); }
+        else toast("当前浏览器不支持全屏");
+      }catch(e){ toast("当前浏览器不支持全屏"); }
+    });
+    $("customBtn").addEventListener("click", function(){
+      $("fName").value=state.name; $("fPartner").value=state.partner; $("fMsg").value=state.msg;
+      $("fTheme").value=state.theme;
+      syncPreviewFromSheet();
+      $("sheetWrap").classList.add("open");
+    });
+    $("closeSheet").addEventListener("click", function(){ $("sheetWrap").classList.remove("open"); });
+    $("sheetDim").addEventListener("click", function(){ $("sheetWrap").classList.remove("open"); });
+    document.addEventListener("keydown", function(e){ if(e.key==="Escape") $("sheetWrap").classList.remove("open"); });
+    $("fName").addEventListener("input", syncPreviewFromSheet);
+    $("fPartner").addEventListener("input", syncPreviewFromSheet);
+    $("fTheme").addEventListener("change", function(){
+      state.theme=this.value;
+      document.body.setAttribute("data-theme", state.theme);
+      refreshLink();
+    });
+    $("shufflePoem").addEventListener("click", function(){ state.poemSeed++; syncPreviewFromSheet(); });
+    function syncPreviewFromSheet(){
+      var n=$("fName").value.trim().slice(0,6)||"小美";
+      if(isCouple()) n += $("fPartner").value.trim().slice(0,6)||COUPLE[state.fest].f;
+      $("poemPreview").innerHTML=poemHTML(makePoem(n, state.fest, state.poemSeed));
+      // 链接跟随面板里正在编辑的名字实时更新
+      var keepName=state.name, keepPartner=state.partner, keepMsg=state.msg;
+      state.name=$("fName").value.trim().slice(0,6)||keepName;
+      state.partner=$("fPartner").value.trim().slice(0,6)||keepPartner;
+      state.msg=$("fMsg").value.trim();
+      refreshLink();
+      state.name=keepName; state.partner=keepPartner; state.msg=keepMsg;
+    }
+    $("fMsg").addEventListener("input", syncPreviewFromSheet);
+    $("fBase").addEventListener("input", refreshLink);
+    $("applyBtn").addEventListener("click", function(){
+      var n=$("fName").value.trim().slice(0,6);
+      if(n) state.name=n;
+      var p=$("fPartner").value.trim().slice(0,6);
+      if(p) state.partner=p;
+      state.msg=$("fMsg").value.trim();
+      state.theme=$("fTheme").value;
+      document.body.setAttribute("data-theme", state.theme);
+      $("greetText").textContent=greetText();
+      refreshLink();
+      $("sheetWrap").classList.remove("open");
+      runShow(true);
+    });
+    $("copyLinkBtn").addEventListener("click", copyLink);
+    /* ---------- 照片上传（纯前端 FileReader，不上传服务器） ---------- */
+    $("fPhoto").addEventListener("change", function(){
+      var file=this.files && this.files[0];
+      if(!file) return;
+      if(!/^image\//.test(file.type)){ toast("请选择图片文件"); return; }
+      var reader=new FileReader();
+      reader.onload=function(){
+        state.photo=reader.result;
+        $("photoImg").src=state.photo;
+        $("photoCap").textContent = isCouple() ? state.name+" ♥ "+state.partner : state.name+" · "+fest().label;
+        $("photoWrap").hidden=false;
+        $("photoThumb").src=state.photo; $("photoThumb").style.display="block";
+        $("removePhoto").style.display="";
+        toast("照片已加上，打开惊喜就能看到");
+      };
+      reader.readAsDataURL(file);
+    });
+    $("removePhoto").addEventListener("click", function(){
+      state.photo=null;
+      $("photoWrap").hidden=true; $("photoImg").removeAttribute("src");
+      $("photoThumb").style.display="none"; $("photoThumb").removeAttribute("src");
+      this.style.display="none"; $("fPhoto").value="";
+    });
+    $("soundBtn").addEventListener("click", function(){
+      state.sound=!state.sound;
+      this.textContent=state.sound?"♪":"✕";
+      if(state.sound){ ensureAudio(); startMusic(); } else stopMusic();
+    });
+
+    /* init from params */
+    if(params.get("name")) $("coverName").value=state.name;
+    if(params.get("partner")||params.get("name2")) $("coverPartner").value=state.partner;
+    if(params.get("msg")) $("coverMsg").value=state.msg;
+    document.body.setAttribute("data-theme", state.theme);
+    setFest(state.fest, false);
+    setSky(state.fest);
+    $("greetText").textContent=greetText();
+    renderPoem(makePoem(poemName(), state.fest, state.poemSeed), false);
+    refreshLink();
+    </script>
+  </body>
+</html>
