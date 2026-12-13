@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>满屏特效小店</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#150309;
+        --bg-2:#2b0714;
+        --panel:rgba(255,244,224,.055);
+        --panel-2:rgba(255,244,224,.09);
+        --gold:#f6c453;
+        --gold-2:#ffe3a3;
+        --gold-dim:rgba(246,196,83,.32);
+        --red:#e83a4e;
+        --red-deep:#9d1226;
+        --ink:#fdf6ec;
+        --muted:#eccfb2;
+        --faint:#c9a586;
+        --radius:18px;
+        --font-body:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+        --font-serif:"Noto Serif SC","Songti SC","STSong",serif;
+        --font-brush:"Ma Shan Zheng","Noto Serif SC","STKaiti","KaiTi",serif;
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0;
+        font-family:var(--font-body);
+        color:var(--ink);
+        background:
+          radial-gradient(1.2px 1.2px at 24px 38px, rgba(255,255,255,.85), transparent 60%),
+          radial-gradient(1px 1px at 130px 90px, rgba(255,227,163,.8), transparent 60%),
+          radial-gradient(1.4px 1.4px at 210px 26px, rgba(255,255,255,.6), transparent 60%),
+          radial-gradient(1px 1px at 300px 120px, rgba(255,255,255,.75), transparent 60%),
+          radial-gradient(1.2px 1.2px at 70px 160px, rgba(255,227,163,.55), transparent 60%),
+          radial-gradient(1px 1px at 340px 60px, rgba(255,255,255,.5), transparent 60%),
+          linear-gradient(180deg,#1c0410 0%,var(--bg) 34%,#20050f 68%,#12030a 100%);
+        background-size:380px 210px,380px 210px,380px 210px,380px 210px,380px 210px,380px 210px,100% 100%;
+        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+        -webkit-tap-highlight-color:transparent;
+      }
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea,a.btn{min-height:44px}
+      a{color:var(--gold-2)}
+      .wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+      section{padding:34px 0 6px}
+      h2.sec{
+        font-family:var(--font-serif);font-weight:900;font-size:clamp(22px,5.6vw,30px);
+        margin:0 0 6px;letter-spacing:.02em;
+      }
+      h2.sec .accent{color:var(--gold)}
+      .sec-sub{color:var(--muted);font-size:14.5px;line-height:1.65;margin:0 0 18px;max-width:640px}
+      .gold-rule{width:56px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--gold),transparent);margin:10px 0 0}
+
+      /* ---------- hero ---------- */
+      .hero{position:relative;overflow:hidden;padding:0}
+      #heroFx{position:absolute;inset:0;width:100%;height:100%;display:block}
+      .hero-inner{position:relative;z-index:2;padding:52px 0 40px;text-align:center;pointer-events:none}
+      .hero-inner a,.hero-inner button{pointer-events:auto}
+      .hero-badge{
+        display:inline-block;padding:7px 16px;border:1px solid var(--gold-dim);border-radius:999px;
+        background:rgba(21,3,9,.55);color:var(--gold-2);font-size:13px;letter-spacing:.14em;
+      }
+      .hero h1{
+        font-family:var(--font-brush);font-weight:400;
+        font-size:clamp(42px,11.5vw,84px);line-height:1.18;margin:20px 0 6px;
+        background:linear-gradient(180deg,#fff3d6 8%,var(--gold-2) 34%,var(--gold) 58%,#c98f1f 88%);
+        -webkit-background-clip:text;background-clip:text;color:transparent;
+        text-shadow:0 0 42px rgba(246,196,83,.14);
+      }
+      .hero .hero-line2{
+        font-family:var(--font-serif);font-weight:700;font-size:clamp(19px,5.2vw,28px);
+        color:#fff;margin:4px 0 0;letter-spacing:.06em;
+      }
+      .hero p.lead{
+        color:var(--muted);font-size:15.5px;line-height:1.75;max-width:560px;margin:16px auto 0;
+      }
+      .hero p.lead b{color:#fff;font-weight:600}
+      .hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+      .btn{
+        display:inline-flex;align-items:center;justify-content:center;gap:8px;
+        padding:12px 26px;border-radius:999px;border:1px solid transparent;
+        font-size:16px;font-weight:700;text-decoration:none;cursor:pointer;font-family:var(--font-body);
+        transition:transform .15s ease,box-shadow .15s ease,background .15s ease;
+      }
+      .btn:active{transform:scale(.97)}
+      .btn-gold{
+        background:linear-gradient(180deg,#ffd97a,#f0ae2e);color:#4a2403;
+        box-shadow:0 8px 26px rgba(240,174,46,.35);
+      }
+      .btn-ghost{background:rgba(21,3,9,.5);border-color:var(--gold-dim);color:var(--gold-2)}
+      .hero-price{margin-top:18px;font-size:13.5px;color:var(--faint)}
+      .hero-price b{color:var(--gold-2);font-size:16px}
+      .hero-tap{margin-top:8px;font-size:12.5px;color:rgba(236,207,178,.62)}
+
+      /* ---------- highlight strip ---------- */
+      .strip{
+        display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:26px;
+      }
+      .strip .cell{
+        background:var(--panel);border:1px solid rgba(246,196,83,.16);border-radius:14px;
+        padding:14px 14px 12px;text-align:left;
+      }
+      .strip .cell .t{font-family:var(--font-serif);font-weight:700;font-size:16px;color:#fff}
+      .strip .cell .t span{color:var(--gold)}
+      .strip .cell .d{color:var(--muted);font-size:13px;line-height:1.55;margin-top:4px}
+
+      /* ---------- demo cards ---------- */
+      .cards{display:grid;grid-template-columns:1fr;gap:16px}
+      .card{
+        background:linear-gradient(180deg,var(--panel-2),var(--panel));
+        border:1px solid rgba(246,196,83,.22);border-radius:var(--radius);
+        padding:20px 18px 18px;position:relative;overflow:hidden;
+      }
+      .card::before{
+        content:"";position:absolute;inset:0 0 auto 0;height:3px;
+        background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.75;
+      }
+      .card .glyph{
+        width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+        font-family:var(--font-brush);font-size:30px;color:#4a2403;
+        background:radial-gradient(circle at 32% 28%,#ffe9b0,var(--gold) 55%,#c98f1f);
+        box-shadow:0 6px 18px rgba(240,174,46,.35);margin-bottom:12px;
+      }
+      .card h3{font-family:var(--font-serif);font-weight:900;font-size:20px;margin:0 0 4px}
+      .card .for{color:var(--gold-2);font-size:13px;margin:0 0 10px}
+      .card ul{margin:0 0 14px;padding:0;list-style:none}
+      .card ul li{color:var(--muted);font-size:14px;line-height:1.6;padding-left:20px;position:relative;margin:3px 0}
+      .card ul li::before{content:"✦";position:absolute;left:0;color:var(--gold);font-size:12px;top:2px}
+      .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+      .tags span{
+        font-size:12px;color:var(--gold-2);border:1px solid rgba(246,196,83,.3);
+        padding:4px 10px;border-radius:999px;background:rgba(21,3,9,.35);
+      }
+      .card .btn{width:100%}
+      .card .mini{margin-top:10px;text-align:center;font-size:12.5px;color:var(--faint)}
+
+      /* ---------- generator ---------- */
+      .gen{
+        background:linear-gradient(180deg,rgba(157,18,38,.28),rgba(255,244,224,.05) 55%);
+        border:1px solid rgba(246,196,83,.35);border-radius:var(--radius);padding:20px 18px;
+      }
+      .field{margin-bottom:16px}
+      .field label{display:block;font-size:14px;font-weight:700;color:#fff;margin-bottom:8px}
+      .field label .hint{font-weight:400;color:var(--faint);font-size:12.5px;margin-left:6px}
+      .fest-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+      .fest-grid button{
+        border:1px solid rgba(246,196,83,.3);background:rgba(21,3,9,.45);color:var(--muted);
+        border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;font-family:var(--font-body);
+        padding:10px 4px;transition:all .15s ease;
+      }
+      .fest-grid button[aria-pressed="true"]{
+        background:linear-gradient(180deg,#ffd97a,#f0ae2e);color:#4a2403;border-color:#f0ae2e;
+        box-shadow:0 4px 16px rgba(240,174,46,.3);
+      }
+      input[type="text"],textarea,select{
+        width:100%;background:rgba(10,1,4,.55);border:1px solid rgba(246,196,83,.3);border-radius:12px;
+        color:var(--ink);font-size:16px;padding:12px 14px;font-family:var(--font-body);outline:none;
+      }
+      input[type="text"]:focus,textarea:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(246,196,83,.18)}
+      textarea{resize:vertical;min-height:64px;line-height:1.6}
+      .dual{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end}
+      .dual .heart{align-self:center;font-size:20px;color:var(--red);padding-bottom:10px}
+      .chips-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+      .chips-row button{
+        border:1px solid rgba(246,196,83,.28);background:rgba(21,3,9,.4);color:var(--gold-2);
+        border-radius:999px;font-size:13px;padding:8px 14px;cursor:pointer;font-family:var(--font-body);min-height:38px;
+      }
+      .link-out{
+        background:rgba(10,1,4,.65);border:1px dashed rgba(246,196,83,.45);border-radius:12px;
+        padding:12px 14px;font-size:13.5px;line-height:1.65;word-break:break-all;color:var(--gold-2);
+        font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:52px;
+      }
+      .link-meta{font-size:12.5px;color:var(--faint);margin-top:8px;line-height:1.6}
+      .gen-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+      .gen-actions .btn{padding:12px 10px;font-size:15px}
+      .gen-actions .wide{grid-column:1/-1}
+
+      /* ---------- pricing ---------- */
+      .price-grid{display:grid;grid-template-columns:1fr;gap:16px}
+      .price-card{
+        background:var(--panel);border:1px solid rgba(246,196,83,.2);border-radius:var(--radius);
+        padding:22px 18px 18px;position:relative;
+      }
+      .price-card.hot{
+        background:linear-gradient(180deg,rgba(157,18,38,.32),var(--panel-2));
+        border-color:var(--gold);
+      }
+      .price-card .flag{
+        position:absolute;top:-13px;right:16px;background:linear-gradient(180deg,#ffd97a,#f0ae2e);
+        color:#4a2403;font-size:12.5px;font-weight:800;padding:5px 14px;border-radius:999px;
+        box-shadow:0 4px 14px rgba(240,174,46,.35);
+      }
+      .price-card h3{font-family:var(--font-serif);font-weight:900;font-size:18px;margin:0}
+      .price-card .amount{font-family:var(--font-serif);font-weight:900;font-size:36px;color:var(--gold-2);margin:8px 0 2px}
+      .price-card .amount small{font-size:14px;color:var(--muted);font-weight:600}
+      .price-card .who{color:var(--faint);font-size:13px;margin:0 0 12px}
+      .price-card ul{margin:0;padding:0;list-style:none}
+      .price-card ul li{color:var(--muted);font-size:14px;line-height:1.6;padding-left:22px;position:relative;margin:5px 0}
+      .price-card ul li::before{content:"✓";position:absolute;left:2px;color:var(--gold);font-weight:800}
+
+      /* ---------- steps ---------- */
+      .steps{display:grid;grid-template-columns:1fr;gap:12px}
+      .step{
+        display:flex;gap:14px;background:var(--panel);border:1px solid rgba(246,196,83,.16);
+        border-radius:14px;padding:16px;
+      }
+      .step .num{
+        flex:0 0 44px;width:44px;height:44px;border-radius:50%;
+        display:flex;align-items:center;justify-content:center;
+        font-family:var(--font-serif);font-weight:900;font-size:20px;color:#4a2403;
+        background:radial-gradient(circle at 32% 28%,#ffe9b0,var(--gold) 55%,#c98f1f);
+      }
+      .step h3{margin:2px 0 4px;font-size:16.5px;font-family:var(--font-serif);font-weight:700}
+      .step p{margin:0;color:var(--muted);font-size:14px;line-height:1.65}
+      .step p code{
+        background:rgba(10,1,4,.55);border:1px solid rgba(246,196,83,.25);border-radius:6px;
+        padding:1px 6px;font-size:12.5px;color:var(--gold-2);
+      }
+
+      /* ---------- faq ---------- */
+      .faq-item{border:1px solid rgba(246,196,83,.18);border-radius:14px;background:var(--panel);margin-bottom:10px;overflow:hidden}
+      .faq-item button.q{
+        width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;
+        background:none;border:none;color:#fff;font-size:15.5px;font-weight:700;text-align:left;
+        padding:14px 16px;cursor:pointer;font-family:var(--font-body);
+      }
+      .faq-item .plus{color:var(--gold);font-size:22px;line-height:1;transition:transform .2s ease;flex:0 0 auto}
+      .faq-item.open .plus{transform:rotate(45deg)}
+      .faq-item .a{display:none;padding:0 16px 16px;color:var(--muted);font-size:14.5px;line-height:1.75}
+      .faq-item.open .a{display:block}
+      .faq-item .a b{color:var(--gold-2);font-weight:600}
+
+      footer{padding:38px 0 30px;text-align:center;color:var(--faint);font-size:12.5px;line-height:1.8}
+      footer .foot-title{font-family:var(--font-brush);font-size:22px;color:var(--gold);margin-bottom:4px}
+
+      .toast{
+        position:fixed;left:50%;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 22px);
+        transform:translateX(-50%) translateY(16px);opacity:0;pointer-events:none;
+        background:linear-gradient(180deg,#ffd97a,#f0ae2e);color:#4a2403;font-weight:800;font-size:14.5px;
+        padding:12px 22px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.45);
+        transition:opacity .25s ease,transform .25s ease;z-index:50;max-width:88vw;text-align:center;
+      }
+      .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+      @media (min-width:720px){
+        .strip{grid-template-columns:repeat(4,1fr)}
+        .cards{grid-template-columns:repeat(3,1fr)}
+        .price-grid{grid-template-columns:repeat(3,1fr)}
+        .steps{grid-template-columns:repeat(3,1fr)}
+        .step{flex-direction:column}
+        .fest-grid{grid-template-columns:repeat(6,1fr)}
+        .gen-actions{grid-template-columns:1fr 1fr 1fr}
+        .gen-actions .wide{grid-column:auto}
+      }
+      @media (prefers-reduced-motion:reduce){
+        html{scroll-behavior:auto}
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ================= HERO ================= -->
+    <header class="hero">
+      <canvas id="heroFx" aria-hidden="true"></canvas>
+      <div class="wrap hero-inner">
+        <span class="hero-badge">聊天里发的满屏惊喜 · 点开即达</span>
+        <h1>点开链接<br />满屏烟花为 TA 绽放</h1>
+        <p class="hero-line2">名字藏头诗 × 名字烟花 × 专属祝福</p>
+        <p class="lead">在微信、QQ 聊天里发一条链接，对方一点开——<b>满屏烟花炸开，TA 的名字逐字在夜空绽放，还有一首只属于 TA 的藏头诗</b>。不用下载任何东西，手机点开就能看。</p>
+        <div class="hero-cta">
+          <a class="btn btn-gold" href="#generator">做我的专属链接</a>
+          <a class="btn btn-ghost" href="#demos">先看效果 Demo</a>
+        </div>
+        <p class="hero-price">基础版 <b>¥9.9</b> 起 · 定制版 ¥19.9–29.9 · 节日套餐可议价</p>
+        <p class="hero-tap">点一点上方夜空，也能放烟花</p>
+        <div class="strip">
+          <div class="cell"><div class="t"><span>✦</span> 满屏烟花秀</div><div class="d">礼花齐射、流星雨、造型烟花连放，点屏幕还能自己加放。</div></div>
+          <div class="cell"><div class="t"><span>✦</span> 名字藏头诗</div><div class="d">用 TA 的名字逐字藏头，自动成诗，一句一句浮现在诗笺上。</div></div>
+          <div class="cell"><div class="t"><span>✦</span> 名字烟花</div><div class="d">名字的每个字在夜空逐字炸开，拼成发光的汉字，最出片的一幕。</div></div>
+          <div class="cell"><div class="t"><span>✦</span> 六大节日</div><div class="d">生日、新年、情人节、七夕、中秋、圣诞，换个节日就是一套新皮肤。</div></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- ================= DEMOS ================= -->
+      <section id="demos">
+        <h2 class="sec">三套现成效果，<span class="accent">点开先看</span></h2>
+        <div class="gold-rule"></div>
+        <p class="sec-sub">下面都是可以直接打开试玩的真实 Demo，你买到的成品就是这个效果，只是换成对方的名字和你的祝福语。</p>
+        <div class="cards">
+          <article class="card">
+            <div class="glyph" aria-hidden="true">寿</div>
+            <h3>生日烟花</h3>
+            <p class="for">适合：生日惊喜、寿宴、朋友/家人/恋人庆生</p>
+            <ul>
+              <li>礼物盒封面，点「拆开惊喜」满屏烟花</li>
+              <li>名字藏头生日诗 + 名字烟花逐字绽放</li>
+              <li>爱心造型烟花、流星雨、蛋糕蜡烛氛围</li>
+              <li>金色盛典 / 粉色甜心 / 星空蓝紫三主题</li>
+            </ul>
+            <div class="tags"><span>生日</span><span>藏头诗</span><span>名字烟花</span><span>3 种主题</span></div>
+            <a class="btn btn-gold" href="../sheng-ri-yan-hua-demo/">打开生日 Demo</a>
+            <p class="mini">支持 ?name=名字&amp;msg=祝福&amp;theme=主题 定制链接</p>
+          </article>
+          <article class="card">
+            <div class="glyph" aria-hidden="true">福</div>
+            <h3>新年烟花</h3>
+            <p class="for">适合：跨年、春节拜年、给长辈/客户送祝福</p>
+            <ul>
+              <li>红金封面，灯笼、红包雨、新年旋律齐上阵</li>
+              <li>福字烟花 + 名字烟花，喜庆拉满</li>
+              <li>祝福语按对象分：朋友 / 长辈 / 心上人 / 客户</li>
+              <li>红金喜庆 / 星空蓝紫 / 粉紫浪漫三主题</li>
+            </ul>
+            <div class="tags"><span>新年</span><span>春节</span><span>福字烟花</span><span>红包雨</span></div>
+            <a class="btn btn-gold" href="../xin-nian-yan-hua-demo/">打开新年 Demo</a>
+            <p class="mini">支持 ?name=名字&amp;msg=祝福&amp;theme=主题 定制链接</p>
+          </article>
+          <article class="card">
+            <div class="glyph" aria-hidden="true">节</div>
+            <h3>特殊节日合集</h3>
+            <p class="for">适合：一套走天下，按节日随时切换</p>
+            <ul>
+              <li>六套节日一页切换：新年 / 生日 / 情人节 / 七夕 / 中秋 / 圣诞</li>
+              <li>每套独立配色、装饰、旋律与藏头诗库</li>
+              <li>七夕双人版：两个名字一起上诗、一起炸烟花</li>
+              <li>中秋月环、圣诞飘雪、情人节爱心烟花</li>
+            </ul>
+            <div class="tags"><span>6 个节日</span><span>七夕双人</span><span>一页切换</span><span>氛围粒子</span></div>
+            <a class="btn btn-gold" href="../te-shu-jie-ri-yan-hua-demo/">打开节日合集 Demo</a>
+            <p class="mini">支持 ?fest=节日&amp;name=名字&amp;msg=祝福 定制链接</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= GENERATOR ================= -->
+      <section id="generator">
+        <h2 class="sec">专属链接<span class="accent">生成器</span></h2>
+        <div class="gold-rule"></div>
+        <p class="sec-sub">选节日、填名字、写祝福，下面的链接会实时生成。先复制去试发给自己看看效果，满意再下单改稿确认——下单时把这条链接一起发给店主就行。</p>
+        <div class="gen">
+          <div class="field">
+            <label>1 · 选节日</label>
+            <div class="fest-grid" id="festGrid" role="group" aria-label="选择节日">
+              <button type="button" data-fest="birthday" aria-pressed="true">生日</button>
+              <button type="button" data-fest="newyear" aria-pressed="false">新年</button>
+              <button type="button" data-fest="valentine" aria-pressed="false">情人节</button>
+              <button type="button" data-fest="qixi" aria-pressed="false">七夕</button>
+              <button type="button" data-fest="midautumn" aria-pressed="false">中秋</button>
+              <button type="button" data-fest="christmas" aria-pressed="false">圣诞</button>
+            </div>
+          </div>
+
+          <div class="field" id="singleNameField">
+            <label for="nameInput">2 · TA 的名字 <span class="hint">最多 6 个字，会写进藏头诗和名字烟花</span></label>
+            <input type="text" id="nameInput" maxlength="6" value="小寿星" autocomplete="off" />
+          </div>
+
+          <div class="field" id="dualNameField" hidden>
+            <label>2 · 两个人的名字 <span class="hint">双人节日：两个名字一起藏头、一起上烟花</span></label>
+            <div class="dual">
+              <input type="text" id="nameAInput" maxlength="6" value="牛郎" autocomplete="off" aria-label="第一个人的名字" />
+              <span class="heart" aria-hidden="true">♥</span>
+              <input type="text" id="nameBInput" maxlength="6" value="织女" autocomplete="off" aria-label="第二个人的名字" />
+            </div>
+          </div>
+
+          <div class="field" id="themeField">
+            <label for="themeSelect">3 · 烟花主题</label>
+            <select id="themeSelect"></select>
+          </div>
+
+          <div class="field">
+            <label for="msgInput"><span id="msgStep">4</span> · 祝福语 <span class="hint">点开页面时显示在祝福卡上，可留空用默认祝福</span></label>
+            <textarea id="msgInput" maxlength="80" placeholder="写一句你想对 TA 说的话…"></textarea>
+            <div class="chips-row" id="msgChips" aria-label="祝福语快捷填写"></div>
+          </div>
+
+          <div class="field">
+            <label for="domainInput">链接域名 <span class="hint">你自己的域名，可改；没部署前也可以先看参数效果</span></label>
+            <input type="text" id="domainInput" value="https://budao123.ccwu.cc" autocomplete="off" inputmode="url" />
+          </div>
+
+          <div class="field" style="margin-bottom:0">
+            <label>生成的专属链接</label>
+            <div class="link-out" id="linkOut" aria-live="polite"></div>
+            <p class="link-meta" id="linkMeta"></p>
+          </div>
+
+          <div class="gen-actions">
+            <button type="button" class="btn btn-gold" id="copyLinkBtn">复制专属链接</button>
+            <a class="btn btn-ghost" id="previewBtn" href="../sheng-ri-yan-hua-demo/" target="_blank" rel="noopener">打开预览效果</a>
+            <button type="button" class="btn btn-ghost wide" id="copyOrderBtn">复制下单信息（节日+名字+祝福+链接）</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PRICING ================= -->
+      <section id="pricing">
+        <h2 class="sec">价格<span class="accent">表</span></h2>
+        <div class="gold-rule"></div>
+        <p class="sec-sub">明码标价，没有隐藏费用。所有版本都是专属链接，手机聊天里直接发，对方点开即看。</p>
+        <div class="price-grid">
+          <article class="price-card">
+            <h3>基础版</h3>
+            <p class="amount">¥9.9<small> / 条</small></p>
+            <p class="who">临时想给个惊喜，够用就好</p>
+            <ul>
+              <li>换名字（自动生成名字藏头诗）</li>
+              <li>换一句专属祝福语</li>
+              <li>现成主题任选一套</li>
+              <li>生成一条专属链接</li>
+              <li>交付前可免费改 1 次</li>
+            </ul>
+          </article>
+          <article class="price-card hot">
+            <span class="flag">最受欢迎</span>
+            <h3>定制版</h3>
+            <p class="amount">¥19.9–29.9<small> / 条</small></p>
+            <p class="who">表白、求婚、重要的人，要独一无二</p>
+            <ul>
+              <li>包含基础版全部内容</li>
+              <li>可加 TA 的照片</li>
+              <li>可换背景音乐 / 专属旋律</li>
+              <li>双人名字版（情人节、七夕）</li>
+              <li>藏头诗可按你的要求微调</li>
+              <li>交付前可免费改 2 次</li>
+            </ul>
+          </article>
+          <article class="price-card">
+            <h3>节日套餐</h3>
+            <p class="amount">可议价<small> / 套</small></p>
+            <p class="who">一个节日多个人要送，或包全年节日</p>
+            <ul>
+              <li>同一节日多条链接打包价</li>
+              <li>生日 + 新年 + 七夕等跨节日组合</li>
+              <li>班级、公司、社团团购可谈</li>
+              <li>优先排单，节日当天保交付</li>
+              <li>具体价格按数量私聊确认</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= STEPS ================= -->
+      <section id="steps">
+        <h2 class="sec">下单只要<span class="accent">三步</span></h2>
+        <div class="gold-rule"></div>
+        <p class="sec-sub">不用注册、不用下载 App，把信息发过来，剩下的交给店主。</p>
+        <div class="steps">
+          <div class="step">
+            <div class="num" aria-hidden="true">1</div>
+            <div>
+              <h3>发信息给店主</h3>
+              <p>告诉店主三样东西：<b style="color:#fff">过什么节日 + 对方的名字 + 你想说的祝福语</b>。用上面的生成器拼好，一键复制下单信息发过来最省事。定制版再附上照片或想用的音乐。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num" aria-hidden="true">2</div>
+            <div>
+              <h3>生成专属链接</h3>
+              <p>店主按你的信息做好，发你一条专属链接，形如 <code>?name=小美&amp;msg=生日快乐</code>。你先自己点开检查一遍名字和祝福，没问题再转发送出。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num" aria-hidden="true">3</div>
+            <div>
+              <h3>发给对方点开</h3>
+              <p>把链接粘贴到微信 / QQ 聊天里发给 TA，配一句「给你准备了个小惊喜，点开看看」。对方一点开，满屏烟花、藏头诗和名字烟花就全来了。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= FAQ ================= -->
+      <section id="faq">
+        <h2 class="sec">常见<span class="accent">问题</span></h2>
+        <div class="gold-rule"></div>
+        <p class="sec-sub">下单前最常问的几件事，先说清楚。</p>
+
+        <div class="faq-item">
+          <button type="button" class="q" aria-expanded="false">微信里怎么发？对方需要下载什么吗？<span class="plus" aria-hidden="true">+</span></button>
+          <div class="a">直接把链接<b>粘贴到聊天框发送</b>就行，和发一条普通消息一样。对方点开链接就在手机浏览器里播放满屏特效，<b>不需要下载 App、不需要注册</b>。建议发送前先自己点开预览一遍，再配一句铺垫的话发过去，惊喜感更足。</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="q" aria-expanded="false">链接会不会被微信封？<span class="plus" aria-hidden="true">+</span></button>
+          <div class="a">正常一对一发送、偶尔分享，<b>一般不会有问题</b>。真正容易被拦截的是短时间大量群发、刷屏。所以别拿它群发广告；如果某个链接发多了被提示拦截，联系店主<b>换一条新链接</b>重新生成即可，你的名字和祝福都还在。</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="q" aria-expanded="false">做好之后还能改名字、改祝福吗？<span class="plus" aria-hidden="true">+</span></button>
+          <div class="a">可以。名字和祝福本来就是链接参数，<b>改完会生成一条新链接</b>，把新链接发给对方就行。基础版交付前免费改 1 次、定制版免费改 2 次；已经发出去的旧链接不会自动变，记得发新的一条。</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="q" aria-expanded="false">下单后多久能做好？<span class="plus" aria-hidden="true">+</span></button>
+          <div class="a">基础版是现成模板换名字和祝福，<b>通常几分钟就能交付</b>。定制版要加照片、音乐或双人内容，一般<b>当天内做好</b>，赶上节日高峰会按付款顺序排单。如果是生日、七夕这种定死日期的惊喜，建议<b>提前一天下单</b>留出检查时间。</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="q" aria-expanded="false">能加照片和音乐吗？会不会有版权问题？<span class="plus" aria-hidden="true">+</span></button>
+          <div class="a">定制版可以加<b>你提供的照片</b>和音乐。店里 Demo 里的旋律都是程序现场合成的简单旋律，<b>不使用有版权的歌曲、动漫人物和图片</b>，你可以放心商用转发；你自己提供的照片和音乐请确认你有使用权。</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <div class="foot-title">满屏特效小店</div>
+      <p>点开链接 · 满屏烟花 · 名字藏头诗 · 名字烟花<br />效果以三套 Demo 实机打开为准 · 旋律为程序合成，不使用有版权的角色与音乐</p>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ================= hero fireworks ================= */
+(function(){
+var hero = document.querySelector('.hero');
+var cv = document.getElementById('heroFx');
+var ctx = cv.getContext('2d');
+var W = 0, H = 0, DPR = 1, stars = [], parts = [], rockets = [];
+var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var COLORS = ['#ffd166','#f6c453','#ff5964','#ff8fa3','#ffe3a3','#ffffff','#7de8ff'];
+function resize(){
+DPR = Math.min(window.devicePixelRatio || 1, 2);
+W = hero.clientWidth; H = hero.clientHeight;
+cv.width = W * DPR; cv.height = H * DPR;
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+stars = [];
+for (var i = 0; i < Math.min(110, W / 8); i++){
+stars.push({x: Math.random()*W, y: Math.random()*H*0.85, r: Math.random()*1.4+0.4, p: Math.random()*Math.PI*2, s: 0.4+Math.random()*0.9});
+}
+}
+window.addEventListener('resize', resize); resize();
+function rand(a,b){ return a + Math.random()*(b-a);}
+function pick(a){ return a[Math.floor(Math.random()*a.length)];}
+function burst(x, y, kind){
+var color = pick(COLORS), i, a, sp;
+if (kind === 'heart'){
+var s = Math.min(W,H)/300, n = 70;
+for (i = 0; i < n; i++){
+var t = (i/n)*Math.PI*2;
+var hx = 16*Math.pow(Math.sin(t),3);
+var hy = 13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+parts.push({x:x, y:y, vx:hx*s*0.16, vy:-hy*s*0.16, life:1, decay:rand(.007,.013), size:rand(1.6,2.6), color:'#ff5d7a', grav:.015, drag:.985});
+}
+} else if (kind === 'ring'){
+for (i = 0; i < 64; i++){
+a = (i/64)*Math.PI*2; sp = rand(3.2,3.7);
+parts.push({x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:1, decay:rand(.008,.013), size:2, color:color, grav:.01, drag:.99});
+}
+} else {
+for (i = 0; i < 80; i++){
+a = Math.random()*Math.PI*2; sp = (0.3+Math.random()*0.7)*rand(4.2,5.6);
+parts.push({x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:1, decay:rand(.006,.012), size:rand(1.5,2.8), color:color, grav:.045, drag:.985});
+}
+}
+if (parts.length > 650) parts.splice(0, parts.length - 650);
+}
+function launch(x, y, kind){
+rockets.push({x: x!= null? x: rand(W*0.12, W*0.88), y: H + 6, ty: y!= null? y: rand(H*0.12, H*0.45), vy: rand(-12.5,-10.5), kind: kind || (Math.random()<0.16? 'heart': (Math.random()<0.3? 'ring': 'burst')), color: pick(COLORS)});
+}
+var frame = 0;
+function loop(){
+frame++;
+ctx.clearRect(0, 0, W, H);
+for (var i = 0; i < stars.length; i++){
+var st = stars[i];
+ctx.globalAlpha = 0.35 + 0.4*Math.abs(Math.sin(frame*0.01*st.s + st.p));
+ctx.fillStyle = '#ffeecf';
+ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 7); ctx.fill();
+}
+ctx.globalAlpha = 1;
+rockets = rockets.filter(function(r){
+r.y += r.vy;
+ctx.fillStyle = r.color;
+ctx.beginPath(); ctx.arc(r.x, r.y, 2.4, 0, 7); ctx.fill();
+ctx.fillStyle = 'rgba(255,227,163,.45)';
+ctx.beginPath(); ctx.arc(r.x, r.y + 9, 1.4, 0, 7); ctx.fill();
+if (r.y <= r.ty){ burst(r.x, r.y, r.kind); return false;}
+return true;
+});
+parts = parts.filter(function(p){
+p.x += p.vx; p.y += p.vy; p.vy += p.grav; p.vx *= p.drag; p.vy *= p.drag;
+p.life -= p.decay;
+if (p.life <= 0) return false;
+ctx.globalAlpha = Math.max(p.life, 0);
+ctx.fillStyle = p.color;
+ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 7); ctx.fill();
+ctx.globalAlpha = 1;
+return true;
+});
+requestAnimationFrame(loop);
+}
+loop();
+if (!reduced){
+setTimeout(function(){ launch();}, 350);
+setTimeout(function(){ launch();}, 950);
+setInterval(function(){ if (!document.hidden && Math.random() < 0.85) launch();}, 1700);
+}
+hero.addEventListener('pointerdown', function(e){
+var rect = hero.getBoundingClientRect();
+burst(e.clientX - rect.left, e.clientY - rect.top, Math.random() < 0.2? 'heart': 'burst');
+});
+})();
+
+/* ================= toast & copy ================= */
+var toastTimer = null;
+function toast(msg){
+var el = document.getElementById('toast');
+el.textContent = msg;
+el.classList.add('show');
+clearTimeout(toastTimer);
+toastTimer = setTimeout(function(){ el.classList.remove('show');}, 2300);
+}
+function copyText(text, okMsg){
+function done(){ toast(okMsg);}
+function fallback(){
+try {
+var ta = document.createElement('textarea');
+ta.value = text;
+ta.style.position = 'fixed'; ta.style.opacity = '0';
+document.body.appendChild(ta);
+ta.select(); ta.setSelectionRange(0, text.length);
+document.execCommand('copy');
+document.body.removeChild(ta);
+done();
+} catch (e) { toast('复制失败，请长按链接手动复制');}
+}
+if (navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(done, fallback);
+} else { fallback();}
+}
+
+/* ================= link generator ================= */
+var FESTS = {
+birthday: {
+label: '生日', demo: 'sheng-ri-yan-hua-demo', demoName: '生日烟花 Demo', dual: false,
+defName: '小寿星',
+themes: [['gold','金色盛典'],['pink','粉色甜心'],['blue','星空蓝紫']],
+presets: ['生日快乐！愿你新的一岁，烟花般灿烂，好运连连。','又长大一岁啦！愿你想要的都得到，得到的都美好。','祝我最亲爱的你生日快乐，岁岁平安，年年有我。']
+},
+newyear: {
+label: '新年', demo: 'xin-nian-yan-hua-demo', demoName: '新年烟花 Demo', dual: false,
+defName: '小伙伴',
+themes: [['classic','红金喜庆'],['blue','星空蓝紫'],['pink','粉紫浪漫']],
+presets: ['新年快乐！愿你新的一年万事顺意，好运一整年。','祝您新年身体健康、平安顺遂，福寿绵长，万事如意！','新的一年，还是你。愿岁岁年年，烟花和我都陪在你身边。']
+},
+valentine: {
+label: '情人节', demo: 'te-shu-jie-ri-yan-hua-demo', demoName: '特殊节日合集 Demo', fest: 'valentine', dual: true,
+defName: '阿杰', defPartner: '小美',
+presets: ['情人节快乐！烟花会散，你在我心里的光不会。','遇见你之后，每个节日都想和你一起过。','不止情人节，每一天都想和你一起慢慢变老。']
+},
+qixi: {
+label: '七夕', demo: 'te-shu-jie-ri-yan-hua-demo', demoName: '特殊节日合集 Demo', fest: 'qixi', dual: true,
+defName: '牛郎', defPartner: '织女',
+presets: ['七夕快乐！跨越银河也要奔向你。','银河再宽，也宽不过我想见你的心。','别人一年一会，我们天天都要在一起。']
+},
+midautumn: {
+label: '中秋', demo: 'te-shu-jie-ri-yan-hua-demo', demoName: '特殊节日合集 Demo', fest: 'midautumn', dual: false,
+defName: '妈妈',
+presets: ['中秋快乐！月圆人团圆，愿你平安喜乐。','祝您中秋安康，阖家团圆，万事圆满。','月亮慢慢变圆，事事慢慢如愿。']
+},
+christmas: {
+label: '圣诞', demo: 'te-shu-jie-ri-yan-hua-demo', demoName: '特殊节日合集 Demo', fest: 'christmas', dual: false,
+defName: '小美',
+presets: ['圣诞快乐！愿你收到的每一份礼物里，都藏着被爱的证据。','平安夜快乐，愿你被这个世界温柔以待。','圣诞老人忙着送礼物，我忙着想你。']
+}
+};
+var curFest = 'birthday';
+var festGrid = document.getElementById('festGrid');
+var nameInput = document.getElementById('nameInput');
+var nameAInput = document.getElementById('nameAInput');
+var nameBInput = document.getElementById('nameBInput');
+var singleField = document.getElementById('singleNameField');
+var dualField = document.getElementById('dualNameField');
+var themeField = document.getElementById('themeField');
+var themeSelect = document.getElementById('themeSelect');
+var msgInput = document.getElementById('msgInput');
+var msgChips = document.getElementById('msgChips');
+var msgStep = document.getElementById('msgStep');
+var domainInput = document.getElementById('domainInput');
+var linkOut = document.getElementById('linkOut');
+var linkMeta = document.getElementById('linkMeta');
+var previewBtn = document.getElementById('previewBtn');
+
+function enc(s){ return encodeURIComponent(s);}
+function cleanName(v, fallback){ v = (v || '').trim().slice(0, 6); return v || fallback;}
+
+function buildParams(){
+var f = FESTS[curFest];
+var pairs = [];
+var name, partner = '';
+if (f.dual){
+name = cleanName(nameAInput.value, f.defName);
+partner = cleanName(nameBInput.value, f.defPartner);
+} else {
+name = cleanName(nameInput.value, f.defName);
+}
+var msg = msgInput.value.trim();
+if (f.fest){
+pairs.push('fest=' + enc(f.fest));
+pairs.push('name=' + enc(name));
+if (msg) pairs.push('msg=' + enc(msg));
+if (f.dual) pairs.push('partner=' + enc(partner));
+} else {
+pairs.push('name=' + enc(name));
+if (msg) pairs.push('msg=' + enc(msg));
+pairs.push('theme=' + enc(themeSelect.value || f.themes[0][0]));
+}
+return { query: pairs.join('&'), name: name, partner: partner, msg: msg, fest: f};
+}
+function buildLink(){
+var b = buildParams();
+var domain = domainInput.value.trim().replace(/\/+$/, '');
+if (domain &&!/^https?:\/\//i.test(domain)) domain = 'https://' + domain;
+var base = domain? domain + '/' + b.fest.demo + '/': b.fest.demo + '/';
+return { url: base + '?' + b.query, preview: '../' + b.fest.demo + '/?' + b.query, data: b};
+}
+function render(){
+var r = buildLink();
+linkOut.textContent = r.url;
+previewBtn.href = r.preview;
+var f = r.data.fest;
+var desc = '将打开「' + f.demoName + '」';
+if (f.fest) desc += ' · 参数格式?fest=' + f.fest + '&name=…&msg=…' + (f.dual? '&partner=…': '');
+else desc += ' · 参数格式?name=…&msg=…&theme=' + (themeSelect.value || '');
+if (!r.data.msg) desc += ' · 祝福语留空，页面会用节日默认祝福';
+linkMeta.textContent = desc;
+}
+function renderChips(){
+msgChips.innerHTML = '';
+FESTS[curFest].presets.forEach(function(p){
+var btn = document.createElement('button');
+btn.type = 'button';
+btn.textContent = p.length > 16? p.slice(0, 16) + '…': p;
+btn.title = p;
+btn.addEventListener('click', function(){ msgInput.value = p; render();});
+msgChips.appendChild(btn);
+});
+}
+function applyFest(key, prevKey){
+var f = FESTS[key], prev = FESTS[prevKey];
+// 名字框还停留在上一个节日的默认值时，跟随切换到新节日默认值；用户自己改过的不动
+if (prev.dual){
+if (nameInput.value.trim() === '') nameInput.value = f.defName;
+}
+if (f.dual){
+if (nameAInput.value === prev.defName || nameAInput.value.trim() === '') nameAInput.value = f.defName;
+if (nameBInput.value === (prev.defPartner || '') || nameBInput.value.trim() === '') nameBInput.value = f.defPartner;
+} else {
+if (nameInput.value === prev.defName || nameInput.value.trim() === '') nameInput.value = f.defName;
+if (prev.dual && nameInput.value === '') nameInput.value = f.defName;
+}
+singleField.hidden = f.dual;
+dualField.hidden =!f.dual;
+if (f.themes){
+themeField.hidden = false;
+themeSelect.innerHTML = '';
+f.themes.forEach(function(t){
+var opt = document.createElement('option');
+opt.value = t[0]; opt.textContent = t[1];
+themeSelect.appendChild(opt);
+});
+msgStep.textContent = '4';
+} else {
+themeField.hidden = true;
+msgStep.textContent = '3';
+}
+msgInput.placeholder = '例如：' + f.presets[0];
+renderChips();
+render();
+}
+festGrid.addEventListener('click', function(e){
+var btn = e.target.closest('button[data-fest]');
+if (!btn || btn.dataset.fest === curFest) return;
+var prev = curFest;
+curFest = btn.dataset.fest;
+festGrid.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.fest === curFest? 'true': 'false');});
+applyFest(curFest, prev);
+});
+[nameInput, nameAInput, nameBInput, msgInput, domainInput].forEach(function(el){
+el.addEventListener('input', render);
+});
+themeSelect.addEventListener('change', render);
+
+document.getElementById('copyLinkBtn').addEventListener('click', function(){
+copyText(buildLink().url, '专属链接已复制，去发给 TA 吧');
+});
+document.getElementById('copyOrderBtn').addEventListener('click', function(){
+var r = buildLink(), b = r.data, f = b.fest;
+var lines = ['', '节日：' + f.label + (f.dual? '（双人版）': '')];
+if (f.dual) lines.push('名字：' + b.name + ' ♥ ' + b.partner);
+else lines.push('名字：' + b.name);
+if (!f.fest) {
+var t = themeSelect.options[themeSelect.selectedIndex];
+lines.push('主题：' + (t? t.textContent: ''));
+}
+lines.push('祝福：' + (b.msg || '（用默认祝福）'));
+lines.push('专属链接：' + r.url);
+lines.push('套餐：基础版 9.9 / 定制版 19.9-29.9，我选___（填好发给店主）');
+copyText(lines.join('\n'), '下单信息已复制，粘贴发给店主即可');
+});
+
+applyFest('birthday', 'birthday');
+
+/* ================= faq ================= */
+document.querySelectorAll('.faq-item button.q').forEach(function(btn){
+btn.addEventListener('click', function(){
+var item = btn.closest('.faq-item');
+var open = item.classList.toggle('open');
+btn.setAttribute('aria-expanded', open? 'true': 'false');
+});
+});
+</script>
+</body>
+</html>
