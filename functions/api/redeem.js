@@ -16,10 +16,10 @@ const FESTS = new Set([
 ]);
 const COUPLE = new Set(["valentine", "qixi", "proposal", "confession"]);
 const EXCLUSIVE_DAYS = 7; // 生成出的专属版有效天数
-// 小红书自动发货固定文案模式：发货链接带领取令牌，买家填订单号生成，一单一次。
+// 小红书自动发货固定文案模式：发货链接带领取令牌，买家打开直接生成，靠 IP 限流防刷。
 // 这里只存令牌哈希（仓库公开也反推不出令牌）；轮换令牌 = 改这里重新部署。
 const CLAIM_TOKEN_HASH = "aa0ab32a9be96ff1c824e1b0a1d9edea254bb249c3569802816dfb4cba999b4a";
-const CLAIM_IP_DAILY_LIMIT = 5;
+const CLAIM_IP_DAILY_LIMIT = 3;
 const CLAIM_DAILY_CAP = 200;
 
 function json(body, status) {
@@ -75,9 +75,6 @@ export async function onRequestPost(context) {
     if ((await sha256Hex(claimToken)) !== CLAIM_TOKEN_HASH) {
       return fail("CLAIM_INVALID", "领取链接无效或已更换，请从购买后的私信里重新打开链接。", 403);
     }
-    if (!/^[A-Za-z0-9-]{10,32}$/.test(order)) {
-      return fail("INVALID_INPUT", "请填写完整的订单号（在小红书「我的订单」里查看）。", 400);
-    }
   } else if (!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
     return fail("KEY_NOT_FOUND", "密钥不存在，请检查是否复制完整（格式 MP-XXXX-XXXX-XXXX）。", 404);
   }
@@ -94,11 +91,6 @@ export async function onRequestPost(context) {
   const code = makeWatermarkCode(now);
 
   if (isClaim) {
-    const orderHash = await sha256Hex(order);
-    const claimKey = `claim:${orderHash}`;
-    if (await env.MANPING_KEYS.get(claimKey)) {
-      return fail("ORDER_USED", "这个订单已经生成过了，一个订单只能生成一次。如不是你本人生成的，请联系卖家。", 409);
-    }
     const day = now.toISOString().slice(0, 10);
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     const ipKey = `ip:${await sha256Hex(ip)}:${day}`;
@@ -111,10 +103,6 @@ export async function onRequestPost(context) {
     if (dayCount >= CLAIM_DAILY_CAP) {
       return fail("RATE_LIMIT", "今天生成名额已满，请明天再试或联系卖家。", 429);
     }
-    await env.MANPING_KEYS.put(claimKey, JSON.stringify({
-      status: "used", usedAt: now.toISOString(), usedName: name,
-      usedPartner: COUPLE.has(fest) ? partner : "", usedFest: fest, watermarkCode: code,
-    }));
     await env.MANPING_KEYS.put(ipKey, String(ipCount + 1), { expirationTtl: 172800 });
     await env.MANPING_KEYS.put(dayKey, String(dayCount + 1), { expirationTtl: 172800 });
   } else {
@@ -152,7 +140,7 @@ export async function onRequestPost(context) {
   const expiresAt = new Date(now.getTime() + EXCLUSIVE_DAYS * 24 * 3600 * 1000);
   return json({
     ok: true,
-    message: isClaim ? "生成成功，一个订单只能生成一次。请保存好生成的专属文件。" : "兑换成功，密钥已作废，不能再次生成。请保存好生成的专属文件。",
+    message: isClaim ? "生成成功。请保存好生成的专属文件。" : "兑换成功，密钥已作废，不能再次生成。请保存好生成的专属文件。",
     code,
     fest,
     name,

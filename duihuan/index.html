@@ -109,10 +109,10 @@
   var claimToken = params.get("t") || "";
   if (claimToken) {
     $("keyWrap").classList.add("hidden");
-    $("orderWrap").classList.remove("hidden");
-    document.querySelector(".sub").innerHTML = "填好订单号和名字<br>生成一次你的专属满屏烟花";
-    document.querySelector(".warn").innerHTML = "⚠️ 一个订单只能生成 <b>1 次</b>，名字写死不能改。点生成前请仔细核对名字和节日，填错了也要重新购买。";
-    $("genBtn").textContent = "生成我的专属版（一个订单只能生成1次）";
+    $("orderWrap").classList.add("hidden");
+    document.querySelector(".sub").innerHTML = "填好名字<br>生成你的专属满屏烟花";
+    document.querySelector(".warn").innerHTML = "⚠️ 名字写死不能改，每天生成次数有限。点生成前请仔细核对名字和节日。";
+    $("genBtn").textContent = "生成我的专属版";
   }
 
   function setStatus(text, cls){
@@ -127,11 +127,8 @@
     var partner = COUPLE[fest] ? $("partner").value.trim() : "";
     var msg = $("msg").value.trim();
 
-    var order = $("order").value.replace(/\s+/g, "");
     if (claimToken) {
-      if (!/^[A-Za-z0-9-]{10,32}$/.test(order)) {
-        setStatus("请填写完整的订单号（在小红书「我的订单」里查看）。", "err"); return;
-      }
+      // 领取链接模式：不填订单号，服务器按 IP 限流
     } else if (!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
       setStatus("密钥格式不对，请检查是否复制完整（MP-XXXX-XXXX-XXXX）。", "err"); return;
     }
@@ -143,7 +140,7 @@
     }
     var who = partner ? name + "♥" + partner : name;
     if (!confirm(claimToken
-      ? "确认生成？\n名字：" + who + "\n一个订单只能生成一次，不能改名、不能再生成一次。"
+      ? "确认生成？\n名字：" + who + "\n名字写死不能改，每天生成次数有限。"
       : "确认生成？\n名字：" + who + "\n生成后密钥立即作废，不能改名、不能再生成一次。")) return;
 
     $("genBtn").disabled = true;
@@ -154,12 +151,12 @@
       if (!tplRes.ok) throw new Error("模板加载失败，请稍后重试，密钥还没有使用。");
       var template = await tplRes.text();
 
-      setStatus(claimToken ? "正在验证订单…" : "正在验证密钥…");
+      setStatus(claimToken ? "正在生成…" : "正在验证密钥…");
       var res = await fetch("/api/redeem", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(claimToken
-          ? { claimToken: claimToken, order: order, fest: fest, name: name, partner: partner, msg: msg }
+          ? { claimToken: claimToken, fest: fest, name: name, partner: partner, msg: msg }
           : { key: key, fest: fest, name: name, partner: partner, msg: msg })
       });
       var data = await res.json().catch(function(){ return {}; });
