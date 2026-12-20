@@ -39,8 +39,14 @@
   <p class="sub">输入购买后收到的临时密钥，填好名字<br>生成一次你的专属满屏烟花</p>
 
   <div class="card" id="formCard">
+    <div id="keyWrap">
     <label for="key">临时密钥（只能用1次）</label>
     <input id="key" placeholder="MP-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters">
+    </div>
+    <div id="orderWrap" class="hidden">
+    <label for="order">订单号（一个订单只能生成1次）</label>
+    <input id="order" placeholder="在小红书「我的订单」里查看订单号" autocomplete="off" inputmode="numeric">
+    </div>
     <label for="fest">节日</label>
     <select id="fest">
       <option value="christmas">圣诞</option>
@@ -70,7 +76,7 @@
   </div>
 
   <div class="card" id="result">
-    <p style="line-height:1.9;margin:0">✅ 生成成功，密钥已作废，不能再次生成。<br>
+    <p style="line-height:1.9;margin:0">✅ 生成成功，不能再次生成。<br>
     专属编号：<b id="rCode"></b><br>
     有效期至：<b id="rExpires"></b>（7天）<br>
     请先下载保存，再转发给对方。过期后文件打开会提示已过期。</p>
@@ -96,8 +102,18 @@
   syncPartner();
 
   // 支持自动发货链接带密钥：/duihuan/?key=MP-XXXX-XXXX-XXXX
-  var qk = new URLSearchParams(location.search).get("key");
+  var params = new URLSearchParams(location.search);
+  var qk = params.get("key");
   if (qk) $("key").value = qk.toUpperCase();
+  // 小红书自动发货模式：/duihuan/?t=领取令牌，买家填订单号生成，一单一次
+  var claimToken = params.get("t") || "";
+  if (claimToken) {
+    $("keyWrap").classList.add("hidden");
+    $("orderWrap").classList.remove("hidden");
+    document.querySelector(".sub").innerHTML = "填好订单号和名字<br>生成一次你的专属满屏烟花";
+    document.querySelector(".warn").innerHTML = "⚠️ 一个订单只能生成 <b>1 次</b>，名字写死不能改。点生成前请仔细核对名字和节日，填错了也要重新购买。";
+    $("genBtn").textContent = "生成我的专属版（一个订单只能生成1次）";
+  }
 
   function setStatus(text, cls){
     var el = $("status"); el.textContent = text; el.className = cls || "";
@@ -111,7 +127,12 @@
     var partner = COUPLE[fest] ? $("partner").value.trim() : "";
     var msg = $("msg").value.trim();
 
-    if (!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
+    var order = $("order").value.replace(/\s+/g, "");
+    if (claimToken) {
+      if (!/^[A-Za-z0-9-]{10,32}$/.test(order)) {
+        setStatus("请填写完整的订单号（在小红书「我的订单」里查看）。", "err"); return;
+      }
+    } else if (!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
       setStatus("密钥格式不对，请检查是否复制完整（MP-XXXX-XXXX-XXXX）。", "err"); return;
     }
     if (charLen(name) < 1 || charLen(name) > 6) {
@@ -121,7 +142,9 @@
       setStatus("这是双人节日，必须填第二个名字（1-6个字）。", "err"); return;
     }
     var who = partner ? name + "♥" + partner : name;
-    if (!confirm("确认生成？\n名字：" + who + "\n生成后密钥立即作废，不能改名、不能再生成一次。")) return;
+    if (!confirm(claimToken
+      ? "确认生成？\n名字：" + who + "\n一个订单只能生成一次，不能改名、不能再生成一次。"
+      : "确认生成？\n名字：" + who + "\n生成后密钥立即作废，不能改名、不能再生成一次。")) return;
 
     $("genBtn").disabled = true;
     try {
@@ -131,11 +154,13 @@
       if (!tplRes.ok) throw new Error("模板加载失败，请稍后重试，密钥还没有使用。");
       var template = await tplRes.text();
 
-      setStatus("正在验证密钥…");
+      setStatus(claimToken ? "正在验证订单…" : "正在验证密钥…");
       var res = await fetch("/api/redeem", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: key, fest: fest, name: name, partner: partner, msg: msg })
+        body: JSON.stringify(claimToken
+          ? { claimToken: claimToken, order: order, fest: fest, name: name, partner: partner, msg: msg }
+          : { key: key, fest: fest, name: name, partner: partner, msg: msg })
       });
       var data = await res.json().catch(function(){ return {}; });
       if (!res.ok || !data.ok) {
@@ -144,7 +169,10 @@
           KEY_USED: "这个密钥已经使用过了，一个密钥只能生成一次。如不是你本人使用的，请联系卖家。",
           KEY_EXPIRED: "这个密钥已经过期了，请联系卖家重新购买。",
           INVALID_INPUT: data.message || "填写内容不对，请检查后重试，密钥还没有使用。",
-          KV_NOT_BOUND: "兑换服务还没配置好，请联系卖家处理，不要重复提交。"
+          KV_NOT_BOUND: "兑换服务还没配置好，请联系卖家处理，不要重复提交。",
+          ORDER_USED: "这个订单已经生成过了，一个订单只能生成一次。如不是你本人生成的，请联系卖家。",
+          CLAIM_INVALID: "领取链接无效或已更换，请从购买后的私信里重新打开链接。",
+          RATE_LIMIT: data.message || "生成次数太多了，请明天再试或联系卖家。"
         };
         setStatus(msgs[data.code] || data.message || "生成失败，请联系卖家。", "err");
         $("genBtn").disabled = false;

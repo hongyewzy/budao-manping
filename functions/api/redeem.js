@@ -16,6 +16,11 @@ const FESTS = new Set([
 ]);
 const COUPLE = new Set(["valentine", "qixi", "proposal", "confession"]);
 const EXCLUSIVE_DAYS = 7; // 生成出的专属版有效天数
+// 小红书自动发货固定文案模式：发货链接带领取令牌，买家填订单号生成，一单一次。
+// 这里只存令牌哈希（仓库公开也反推不出令牌）；轮换令牌 = 改这里重新部署。
+const CLAIM_TOKEN_HASH = "aa0ab32a9be96ff1c824e1b0a1d9edea254bb249c3569802816dfb4cba999b4a";
+const CLAIM_IP_DAILY_LIMIT = 5;
+const CLAIM_DAILY_CAP = 200;
 
 function json(body, status) {
   return new Response(JSON.stringify(body), {
@@ -56,6 +61,8 @@ export async function onRequestPost(context) {
     return fail("INVALID_INPUT", "提交内容不对，请刷新页面重试。", 400);
   }
 
+  const claimToken = String(body.claimToken || "").trim();
+  const order = String(body.order || "").replace(/\s+/g, "");
   const key = normalizeKey(body.key);
   const fest = String(body.fest || "").trim();
   const name = String(body.name || "").trim();
@@ -63,7 +70,15 @@ export async function onRequestPost(context) {
   const msg = String(body.msg || "").trim();
 
   // 先校验输入，再碰密钥：填错名字不应该把密钥烧掉
-  if (!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
+  const isClaim = !!claimToken;
+  if (isClaim) {
+    if ((await sha256Hex(claimToken)) !== CLAIM_TOKEN_HASH) {
+      return fail("CLAIM_INVALID", "领取链接无效或已更换，请从购买后的私信里重新打开链接。", 403);
+    }
+    if (!/^[A-Za-z0-9-]{10,32}$/.test(order)) {
+      return fail("INVALID_INPUT", "请填写完整的订单号（在小红书「我的订单」里查看）。", 400);
+    }
+  } else if (!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
     return fail("KEY_NOT_FOUND", "密钥不存在，请检查是否复制完整（格式 MP-XXXX-XXXX-XXXX）。", 404);
   }
   if (!FESTS.has(fest)) return fail("INVALID_INPUT", "请选择节日。", 400);
@@ -75,45 +90,69 @@ export async function onRequestPost(context) {
   }
   if (charLen(msg) > 60) return fail("INVALID_INPUT", "祝福语最多60字。", 400);
 
-  const hash = await sha256Hex(key);
-  const kvKey = `key:${hash}`;
-  const raw = await env.MANPING_KEYS.get(kvKey);
-  if (!raw) {
-    return fail("KEY_NOT_FOUND", "密钥不存在，请检查是否复制完整，或联系卖家确认。", 404);
-  }
-
-  let record;
-  try {
-    record = JSON.parse(raw);
-  } catch {
-    return fail("KEY_NOT_FOUND", "密钥不存在，请联系卖家确认。", 404);
-  }
-
   const now = new Date();
-  if (record.status === "used") {
-    return fail("KEY_USED", "这个密钥已经使用过了，一个密钥只能生成一次。如不是你本人使用的，请联系卖家。", 409);
-  }
-  if (record.expiresAt && now.getTime() > new Date(record.expiresAt).getTime()) {
-    return fail("KEY_EXPIRED", "这个密钥已经过期了，请联系卖家重新购买。", 410);
-  }
-
-  // 标记已用（先查后写；KV 无 CAS，竞态说明见文件头）
   const code = makeWatermarkCode(now);
-  const usedRecord = {
-    ...record,
-    status: "used",
-    usedAt: now.toISOString(),
-    usedName: name,
-    usedPartner: COUPLE.has(fest) ? partner : "",
-    usedFest: fest,
-    watermarkCode: code,
-  };
-  await env.MANPING_KEYS.put(kvKey, JSON.stringify(usedRecord));
+
+  if (isClaim) {
+    const orderHash = await sha256Hex(order);
+    const claimKey = `claim:${orderHash}`;
+    if (await env.MANPING_KEYS.get(claimKey)) {
+      return fail("ORDER_USED", "这个订单已经生成过了，一个订单只能生成一次。如不是你本人生成的，请联系卖家。", 409);
+    }
+    const day = now.toISOString().slice(0, 10);
+    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const ipKey = `ip:${await sha256Hex(ip)}:${day}`;
+    const ipCount = parseInt((await env.MANPING_KEYS.get(ipKey)) || "0", 10);
+    if (ipCount >= CLAIM_IP_DAILY_LIMIT) {
+      return fail("RATE_LIMIT", "今天生成次数太多了，请明天再试或联系卖家。", 429);
+    }
+    const dayKey = `count:${day}`;
+    const dayCount = parseInt((await env.MANPING_KEYS.get(dayKey)) || "0", 10);
+    if (dayCount >= CLAIM_DAILY_CAP) {
+      return fail("RATE_LIMIT", "今天生成名额已满，请明天再试或联系卖家。", 429);
+    }
+    await env.MANPING_KEYS.put(claimKey, JSON.stringify({
+      status: "used", usedAt: now.toISOString(), usedName: name,
+      usedPartner: COUPLE.has(fest) ? partner : "", usedFest: fest, watermarkCode: code,
+    }));
+    await env.MANPING_KEYS.put(ipKey, String(ipCount + 1), { expirationTtl: 172800 });
+    await env.MANPING_KEYS.put(dayKey, String(dayCount + 1), { expirationTtl: 172800 });
+  } else {
+    const hash = await sha256Hex(key);
+    const kvKey = `key:${hash}`;
+    const raw = await env.MANPING_KEYS.get(kvKey);
+    if (!raw) {
+      return fail("KEY_NOT_FOUND", "密钥不存在，请检查是否复制完整，或联系卖家确认。", 404);
+    }
+    let record;
+    try {
+      record = JSON.parse(raw);
+    } catch {
+      return fail("KEY_NOT_FOUND", "密钥不存在，请联系卖家确认。", 404);
+    }
+    if (record.status === "used") {
+      return fail("KEY_USED", "这个密钥已经使用过了，一个密钥只能生成一次。如不是你本人使用的，请联系卖家。", 409);
+    }
+    if (record.expiresAt && now.getTime() > new Date(record.expiresAt).getTime()) {
+      return fail("KEY_EXPIRED", "这个密钥已经过期了，请联系卖家重新购买。", 410);
+    }
+    // 标记已用（先查后写；KV 无 CAS，竞态说明见文件头）
+    const usedRecord = {
+      ...record,
+      status: "used",
+      usedAt: now.toISOString(),
+      usedName: name,
+      usedPartner: COUPLE.has(fest) ? partner : "",
+      usedFest: fest,
+      watermarkCode: code,
+    };
+    await env.MANPING_KEYS.put(kvKey, JSON.stringify(usedRecord));
+  }
 
   const expiresAt = new Date(now.getTime() + EXCLUSIVE_DAYS * 24 * 3600 * 1000);
   return json({
     ok: true,
-    message: "兑换成功，密钥已作废，不能再次生成。请保存好生成的专属文件。",
+    message: isClaim ? "生成成功，一个订单只能生成一次。请保存好生成的专属文件。" : "兑换成功，密钥已作废，不能再次生成。请保存好生成的专属文件。",
     code,
     fest,
     name,
