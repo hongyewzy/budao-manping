@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>满屏特效 · 密钥兑换生成</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;padding:24px 18px calc(28px + env(safe-area-inset-bottom,0px));
+    background:linear-gradient(180deg,#150a24 0%,#241038 55%,#100818 100%);color:#fff7ea;
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  .wrap{max-width:460px;margin:0 auto}
+  h1{font-size:26px;letter-spacing:.06em;margin:6px 0 8px;text-align:center}
+  .sub{text-align:center;color:rgba(255,247,234,.75);line-height:1.8;font-size:14px;margin:0 0 20px}
+  .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,215,130,.35);
+    border-radius:18px;padding:18px 16px}
+  label{display:block;font-size:14px;margin:14px 0 6px;color:rgba(255,247,234,.9)}
+  label:first-child{margin-top:0}
+  input,select,textarea{width:100%;padding:13px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);
+    background:rgba(0,0,0,.35);color:#fff7ea;font-size:16px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:#ffd782}
+  #key{text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+  .warn{background:rgba(255,89,100,.14);border:1px solid rgba(255,89,100,.45);
+    border-radius:12px;padding:12px;font-size:14px;line-height:1.8;margin:16px 0 0}
+  button{width:100%;margin-top:18px;padding:15px;border:0;border-radius:999px;cursor:pointer;
+    background:linear-gradient(90deg,#d90429,#ff7b54);color:#fff;font-size:17px;font-weight:700;letter-spacing:.06em}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35)}
+  #result{display:none;margin-top:18px}
+  #status{margin-top:14px;font-size:15px;line-height:1.8;text-align:center;min-height:24px}
+  #status.err{color:#ff9aa5}
+  #status.ok{color:#8ef0b3}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>满屏特效 · 专属生成</h1>
+  <p class="sub">输入购买后收到的临时密钥，填好名字<br>生成一次你的专属满屏烟花</p>
+
+  <div class="card" id="formCard">
+    <label for="key">临时密钥（只能用1次）</label>
+    <input id="key" placeholder="MP-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters">
+    <label for="fest">节日</label>
+    <select id="fest">
+      <option value="christmas">圣诞</option>
+      <option value="birthday">生日</option>
+      <option value="newyear">新年</option>
+      <option value="valentine">情人节（双人）</option>
+      <option value="qixi">七夕（双人）</option>
+      <option value="midautumn">中秋</option>
+      <option value="mothers">母亲节</option>
+      <option value="fathers">父亲节</option>
+      <option value="teacher">教师节</option>
+      <option value="graduation">毕业季</option>
+      <option value="proposal">求婚（双人）</option>
+      <option value="confession">表白（双人）</option>
+    </select>
+    <label for="name" id="nameLabel">名字（1-6个字）</label>
+    <input id="name" maxlength="6" placeholder="例如：小美">
+    <div id="partnerWrap" class="hidden">
+      <label for="partner">第二个名字（双人节日必填，1-6个字）</label>
+      <input id="partner" maxlength="6" placeholder="例如：小芳">
+    </div>
+    <label for="msg">祝福语（可不填，最多60字）</label>
+    <textarea id="msg" rows="2" maxlength="60" placeholder="留空就用节日默认祝福"></textarea>
+    <div class="warn">⚠️ 一个密钥只能生成 <b>1 次</b>，生成后密钥立即作废，名字写死不能改。点生成前请仔细核对名字和节日，填错了也要重新购买。</div>
+    <button id="genBtn" type="button">生成我的专属版（密钥将作废）</button>
+    <div id="status" role="status"></div>
+  </div>
+
+  <div class="card" id="result">
+    <p style="line-height:1.9;margin:0">✅ 生成成功，密钥已作废，不能再次生成。<br>
+    专属编号：<b id="rCode"></b><br>
+    有效期至：<b id="rExpires"></b>（7天）<br>
+    请先下载保存，再转发给对方。过期后文件打开会提示已过期。</p>
+    <button id="dlBtn" type="button">下载专属文件</button>
+    <button id="openBtn" type="button" class="ghost">直接打开看看</button>
+  </div>
+</div>
+
+<script src="./customize.js"></script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var COUPLE = window.ManpingCustom.COUPLE;
+  var blobUrl = null, fileName = "满屏特效专属版.html";
+
+  function syncPartner(){
+    var isCouple = !!COUPLE[$("fest").value];
+    $("partnerWrap").classList.toggle("hidden", !isCouple);
+    $("nameLabel").textContent = isCouple ? "第一个名字（1-6个字）" : "名字（1-6个字）";
+  }
+  $("fest").addEventListener("change", syncPartner);
+  syncPartner();
+
+  // 支持自动发货链接带密钥：/duihuan/?key=MP-XXXX-XXXX-XXXX
+  var qk = new URLSearchParams(location.search).get("key");
+  if (qk) $("key").value = qk.toUpperCase();
+
+  function setStatus(text, cls){
+    var el = $("status"); el.textContent = text; el.className = cls || "";
+  }
+  function charLen(s){ return Array.from(s).length; }
+
+  $("genBtn").addEventListener("click", async function(){
+    var key = $("key").value.replace(/\s+/g,"").toUpperCase();
+    var fest = $("fest").value;
+    var name = $("name").value.trim();
+    var partner = COUPLE[fest] ? $("partner").value.trim() : "";
+    var msg = $("msg").value.trim();
+
+    if (!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
+      setStatus("密钥格式不对，请检查是否复制完整（MP-XXXX-XXXX-XXXX）。", "err"); return;
+    }
+    if (charLen(name) < 1 || charLen(name) > 6) {
+      setStatus("名字需为1-6个字。", "err"); return;
+    }
+    if (COUPLE[fest] && (charLen(partner) < 1 || charLen(partner) > 6)) {
+      setStatus("这是双人节日，必须填第二个名字（1-6个字）。", "err"); return;
+    }
+    var who = partner ? name + "♥" + partner : name;
+    if (!confirm("确认生成？\n名字：" + who + "\n生成后密钥立即作废，不能改名、不能再生成一次。")) return;
+
+    $("genBtn").disabled = true;
+    try {
+      // 先把模板拿到手并确认能生成，再烧密钥，避免生成失败白白作废
+      setStatus("正在准备模板…");
+      var tplRes = await fetch("../jieri/index.html", { cache: "no-store" });
+      if (!tplRes.ok) throw new Error("模板加载失败，请稍后重试，密钥还没有使用。");
+      var template = await tplRes.text();
+
+      setStatus("正在验证密钥…");
+      var res = await fetch("/api/redeem", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: key, fest: fest, name: name, partner: partner, msg: msg })
+      });
+      var data = await res.json().catch(function(){ return {}; });
+      if (!res.ok || !data.ok) {
+        var msgs = {
+          KEY_NOT_FOUND: "密钥不存在，请检查是否复制完整，或联系卖家确认。",
+          KEY_USED: "这个密钥已经使用过了，一个密钥只能生成一次。如不是你本人使用的，请联系卖家。",
+          KEY_EXPIRED: "这个密钥已经过期了，请联系卖家重新购买。",
+          INVALID_INPUT: data.message || "填写内容不对，请检查后重试，密钥还没有使用。",
+          KV_NOT_BOUND: "兑换服务还没配置好，请联系卖家处理，不要重复提交。"
+        };
+        setStatus(msgs[data.code] || data.message || "生成失败，请联系卖家。", "err");
+        $("genBtn").disabled = false;
+        return;
+      }
+
+      var html = window.ManpingCustom.buildCustomHtml(template, {
+        fest: data.fest, name: data.name, partner: data.partner, msg: data.msg,
+        buyer: data.name, code: data.code,
+        createdAt: new Date(data.createdAt), expiresAt: new Date(data.expiresAt)
+      });
+      var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      blobUrl = URL.createObjectURL(blob);
+      fileName = "满屏特效-" + who + "-" + data.code + ".html";
+      $("rCode").textContent = data.code;
+      $("rExpires").textContent = new Date(data.expiresAt).toLocaleString("zh-CN", { hour12: false });
+      $("formCard").classList.add("hidden");
+      $("result").style.display = "block";
+      setStatus("");
+    } catch (e) {
+      setStatus(e.message || "网络出错，请重试。如已提示兑换成功但没下载，请联系卖家凭专属编号处理。", "err");
+      $("genBtn").disabled = false;
+    }
+  });
+
+  $("dlBtn").addEventListener("click", function(){
+    if (!blobUrl) return;
+    var a = document.createElement("a");
+    a.href = blobUrl; a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  $("openBtn").addEventListener("click", function(){
+    if (blobUrl) window.open(blobUrl, "_blank");
+  });
+})();
+</script>
+</body>
+</html>

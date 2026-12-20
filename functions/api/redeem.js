@@ -1,0 +1,131 @@
+/* 满屏特效一次性密钥兑换验证（Cloudflare Pages Function）
+   部署位置：仓库根目录 functions/api/redeem.js，对外路径 POST /api/redeem
+   KV 绑定名：MANPING_KEYS（在 Pages 项目设置里绑定，见 README）
+   KV 里存：key = "key:" + sha256(规范化密钥)，value = JSON
+     {status:"unused"|"used", batch, createdAt, expiresAt,
+      usedAt?, usedName?, usedPartner?, usedFest?}
+   明文密钥永远不进服务端存储，只在请求里出现一次用来算哈希。
+
+   注意：Cloudflare KV 没有 CAS/事务，查后写之间有极小竞态窗口，
+   同一密钥在同一瞬间并发提交理论上可能都通过；正常买家单人兑换不受影响。
+   要做到严格原子需改用 Durable Object，本版先用 KV 并如实标注。 */
+
+const FESTS = new Set([
+  "newyear", "birthday", "valentine", "qixi", "midautumn", "christmas",
+  "mothers", "fathers", "teacher", "graduation", "proposal", "confession",
+]);
+const COUPLE = new Set(["valentine", "qixi", "proposal", "confession"]);
+const EXCLUSIVE_DAYS = 7; // 生成出的专属版有效天数
+
+function json(body, status) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+function fail(code, message, status) {
+  return json({ ok: false, code, message }, status);
+}
+export function normalizeKey(key) {
+  return String(key || "").replace(/\s+/g, "").toUpperCase();
+}
+export async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function charLen(s) { return [...s].length; }
+function makeWatermarkCode(now) {
+  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  const rand = [...bytes].map((b) => alphabet[b % alphabet.length]).join("");
+  const d = now.toISOString().slice(0, 10).replace(/-/g, "");
+  return `MP-${d}-${rand}`;
+}
+
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  if (!env || !env.MANPING_KEYS) {
+    return fail("KV_NOT_BOUND", "兑换服务还没配置好（KV未绑定），请联系卖家处理，不要重复提交。", 500);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return fail("INVALID_INPUT", "提交内容不对，请刷新页面重试。", 400);
+  }
+
+  const key = normalizeKey(body.key);
+  const fest = String(body.fest || "").trim();
+  const name = String(body.name || "").trim();
+  const partner = String(body.partner || "").trim();
+  const msg = String(body.msg || "").trim();
+
+  // 先校验输入，再碰密钥：填错名字不应该把密钥烧掉
+  if (!/^MP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(key)) {
+    return fail("KEY_NOT_FOUND", "密钥不存在，请检查是否复制完整（格式 MP-XXXX-XXXX-XXXX）。", 404);
+  }
+  if (!FESTS.has(fest)) return fail("INVALID_INPUT", "请选择节日。", 400);
+  if (charLen(name) < 1 || charLen(name) > 6) {
+    return fail("INVALID_INPUT", "名字需为1-6个字。", 400);
+  }
+  if (COUPLE.has(fest) && (charLen(partner) < 1 || charLen(partner) > 6)) {
+    return fail("INVALID_INPUT", "这是双人节日，必须填第二个名字（1-6个字）。", 400);
+  }
+  if (charLen(msg) > 60) return fail("INVALID_INPUT", "祝福语最多60字。", 400);
+
+  const hash = await sha256Hex(key);
+  const kvKey = `key:${hash}`;
+  const raw = await env.MANPING_KEYS.get(kvKey);
+  if (!raw) {
+    return fail("KEY_NOT_FOUND", "密钥不存在，请检查是否复制完整，或联系卖家确认。", 404);
+  }
+
+  let record;
+  try {
+    record = JSON.parse(raw);
+  } catch {
+    return fail("KEY_NOT_FOUND", "密钥不存在，请联系卖家确认。", 404);
+  }
+
+  const now = new Date();
+  if (record.status === "used") {
+    return fail("KEY_USED", "这个密钥已经使用过了，一个密钥只能生成一次。如不是你本人使用的，请联系卖家。", 409);
+  }
+  if (record.expiresAt && now.getTime() > new Date(record.expiresAt).getTime()) {
+    return fail("KEY_EXPIRED", "这个密钥已经过期了，请联系卖家重新购买。", 410);
+  }
+
+  // 标记已用（先查后写；KV 无 CAS，竞态说明见文件头）
+  const code = makeWatermarkCode(now);
+  const usedRecord = {
+    ...record,
+    status: "used",
+    usedAt: now.toISOString(),
+    usedName: name,
+    usedPartner: COUPLE.has(fest) ? partner : "",
+    usedFest: fest,
+    watermarkCode: code,
+  };
+  await env.MANPING_KEYS.put(kvKey, JSON.stringify(usedRecord));
+
+  const expiresAt = new Date(now.getTime() + EXCLUSIVE_DAYS * 24 * 3600 * 1000);
+  return json({
+    ok: true,
+    message: "兑换成功，密钥已作废，不能再次生成。请保存好生成的专属文件。",
+    code,
+    fest,
+    name,
+    partner: COUPLE.has(fest) ? partner : "",
+    msg,
+    createdAt: now.toISOString(),
+    expiresAt: expiresAt.toISOString(),
+    exclusiveDays: EXCLUSIVE_DAYS,
+  }, 200);
+}
+
+export async function onRequest(context) {
+  if (context.request.method === "POST") return onRequestPost(context);
+  return fail("INVALID_INPUT", "只支持 POST 兑换。", 405);
+}
