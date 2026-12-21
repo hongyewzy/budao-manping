@@ -35,7 +35,7 @@
   function buildCustomHtml(template, opts) {
     var fest = opts.fest, name = opts.name, partner = opts.partner || "",
       msg = opts.msg || "", buyer = opts.buyer || name, code = opts.code;
-    var created = opts.createdAt, expires = opts.expiresAt;
+    var created = opts.createdAt, expires = new Date(created.getTime() + 100*365*864e5); // 永久有效（老大 2026-12-21 定）
     var festLabel = FEST_LABEL[fest];
     if (!festLabel) throw new Error("未知节日：" + fest);
     if (COUPLE[fest] && !partner) throw new Error(festLabel + "是双人节日，必须填第二个名字");
@@ -121,7 +121,7 @@
       /if\(COUPLE\[state\.fest\] && !params\.get\("name"\)\)/,
       "if(false) /* 专属版：不许默认双人名字覆盖写死名字 */", "couple-default");
 
-    var coverSub = "专属定制 · " + code + " · 有效期至 " + fmtDate(expires).slice(0, 10);
+    var coverSub = "专属定制 · " + code + " · 永久保存";
     var postScript = "\n    <script id=\"custom-lock\">\n" +
       "    (function(){\n      if (window.__CUSTOM_EXPIRED__) return;\n" +
       "      var c = window.__CUSTOM__;\n" +
