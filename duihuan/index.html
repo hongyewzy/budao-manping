@@ -75,12 +75,14 @@
   </div>
 
   <div class="card" id="result">
-    <p style="line-height:1.9;margin:0">✅ 生成成功，不能再次生成。<br>
-    专属编号：<b id="rCode"></b><br>
-    有效期至：<b id="rExpires"></b>（7天）<br>
-    请先下载保存，再转发给对方。过期后文件打开会提示已过期。</p>
-    <button id="dlBtn" type="button">下载专属文件</button>
+    <p style="line-height:1.9;margin:0">✅ 生成成功！<br>
+    把下面这个<b>专属链接</b>转发给对方，点开就能看，永久有效：</p>
+    <p id="rLink" style="word-break:break-all;background:rgba(255,255,255,.08);border:1px dashed rgba(255,215,130,.5);border-radius:10px;padding:10px 12px;line-height:1.6"></p>
+    <button id="copyBtn" type="button">复制专属链接</button>
     <button id="openBtn" type="button" class="ghost">直接打开看看</button>
+    <p style="line-height:1.9;opacity:.75;font-size:13px">专属编号：<b id="rCode"></b><br>
+    也可以下载文件保存备份（永久有效）：</p>
+    <button id="dlBtn" type="button" class="ghost">下载备份文件</button>
   </div>
 </div>
 
@@ -90,7 +92,7 @@
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
   var COUPLE = window.ManpingCustom.COUPLE;
-  var blobUrl = null, fileName = "满屏特效专属版.html";
+  var blobUrl = null, fileName = "满屏特效专属版.html", pageUrl = "";
 
   function syncPartner(){
     var isCouple = !!COUPLE[$("fest").value];
@@ -184,7 +186,8 @@
       blobUrl = URL.createObjectURL(blob);
       fileName = "满屏特效-" + who + "-" + data.code + ".html";
       $("rCode").textContent = data.code;
-      $("rExpires").textContent = new Date(data.expiresAt).toLocaleString("zh-CN", { hour12: false });
+      pageUrl = location.origin + (data.pagePath || "");
+      $("rLink").textContent = pageUrl;
       $("formCard").classList.add("hidden");
       $("result").style.display = "block";
       setStatus("");
@@ -201,7 +204,13 @@
     document.body.appendChild(a); a.click(); a.remove();
   });
   $("openBtn").addEventListener("click", function(){
-    if (blobUrl) window.open(blobUrl, "_blank");
+    if (pageUrl) window.open(pageUrl, "_blank");
+    else if (blobUrl) window.open(blobUrl, "_blank");
+  });
+  $("copyBtn").addEventListener("click", async function(){
+    if (!pageUrl) return;
+    try { await navigator.clipboard.writeText(pageUrl); $("copyBtn").textContent = "已复制 ✓"; }
+    catch (e) { prompt("复制这个链接：", pageUrl); }
   });
 })();
 </script>

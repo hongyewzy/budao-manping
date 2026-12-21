@@ -138,9 +138,15 @@ export async function onRequestPost(context) {
   }
 
   const expiresAt = new Date(now.getTime() + EXCLUSIVE_DAYS * 24 * 3600 * 1000);
+  // 专属页托管：买家拿到的是链接，转发给对方点开就能看，不用下载 HTML 文件
+  await env.MANPING_KEYS.put(`page:${code}`, JSON.stringify({
+    fest, name, partner: COUPLE.has(fest) ? partner : "", msg,
+    code, createdAt: now.toISOString(),
+  }));
   return json({
     ok: true,
-    message: isClaim ? "生成成功。请保存好生成的专属文件。" : "兑换成功，密钥已作废，不能再次生成。请保存好生成的专属文件。",
+    message: isClaim ? "生成成功。把专属链接转发给对方，点开就能看。" : "兑换成功，密钥已作废，不能再次生成。把专属链接转发给对方，点开就能看。",
+    pagePath: `/p/${code}`,
     code,
     fest,
     name,
