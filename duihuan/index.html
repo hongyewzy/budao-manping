@@ -186,9 +186,9 @@
       blobUrl = URL.createObjectURL(blob);
       fileName = "满屏特效-" + who + "-" + data.code + ".html";
       $("rCode").textContent = data.code;
-      pageUrl = location.origin + (data.pagePath || "");
+      pageUrl = "https://budao-manping.pages.dev" + (data.pagePath || "");
 
-      $("rLink").textContent = location.origin + "/" + (data.slug || "");
+      $("rLink").textContent = "https://budao-manping.pages.dev/" + (data.slug || "");
       $("formCard").classList.add("hidden");
       $("result").style.display = "block";
       setStatus("");
