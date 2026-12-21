@@ -53,7 +53,7 @@
       "      #custom-watermark{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));" +
       "z-index:8;pointer-events:none;opacity:.55;color:#fff7ea;font-size:11px;letter-spacing:.06em;" +
       "text-shadow:0 1px 6px rgba(0,0,0,.8);font-family:\"Songti SC\",\"STSong\",\"Noto Serif SC\",\"SimSun\",serif;}\n" +
-      "      #custom-expired{position:fixed;inset:0;z-index:999;display:none;align-items:center;" +
+      "      #custom-expired{position:fixed;inset:0;height:100dvh;min-height:100%;z-index:999;display:none;align-items:center;" +
       "justify-content:center;text-align:center;background:linear-gradient(180deg,#150a24 0%,#241038 55%,#100818 100%);" +
       "color:#fff7ea;padding:24px;font-family:\"Songti SC\",\"STSong\",\"Noto Serif SC\",\"SimSun\",serif;}\n" +
       "      #custom-expired .box{max-width:420px;}\n" +
@@ -71,6 +71,7 @@
       "<p>这份专属惊喜的有效期已结束（到期：" + fmtDate(expires) + "）。</p>" +
       "<p>请联系卖家重新购买，卖家会为你重新生成一份。</p>" +
       "<p>专属编号：" + escHtml(code) + "</p>" +
+      "<p id=\"custom-device-time\" style=\"opacity:.65;font-size:13px\"></p>" +
       "</div></div>";
     out = mustReplace(out, /<body[^>]*>/, function (m) { return m + overlay; }, "body");
     if (out.indexOf("custom-watermark") < 0) throw new Error("水印注入失败");
@@ -88,6 +89,8 @@
       "      document.addEventListener(\"DOMContentLoaded\", function(){\n" +
       "        var el = document.getElementById(\"custom-expired\");\n" +
       "        if (el) el.style.display = \"flex\";\n" +
+      "        var dt = document.getElementById(\"custom-device-time\");\n" +
+      "        if (dt) dt.textContent = \"当前设备时间：\" + new Date().toLocaleString(\"zh-CN\",{hour12:false});\n" +
       "      });\n    }\n    </script>\n";
     var marker = "    \"use strict\";";
     if (out.indexOf(marker) < 0) throw new Error("模板主脚本标记不存在");
