@@ -7,13 +7,12 @@
 <style>
   *{box-sizing:border-box}
   body{margin:0;min-height:100dvh;padding:24px 18px calc(28px + env(safe-area-inset-bottom,0px));
-    background:linear-gradient(180deg,#150a24 0%,#241038 55%,#100818 100%);color:#fff7ea;
+    background:radial-gradient(90% 55% at 50% 0%, rgba(255,209,102,.18) 0%, transparent 60%),radial-gradient(120% 70% at 50% 110%, rgba(140,30,70,.4) 0%, transparent 55%),linear-gradient(180deg,#150a24 0%,#241038 55%,#100818 100%);color:#fff7ea;
     font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
   .wrap{max-width:460px;margin:0 auto}
-  h1{font-size:26px;letter-spacing:.06em;margin:6px 0 8px;text-align:center}
+  h1{font-size:30px;letter-spacing:.14em;margin:14px 0 10px;text-align:center;font-family:"STKaiti","KaiTi","Songti SC","Noto Serif SC",serif;background:linear-gradient(180deg,#fff3d6,#ffd782 60%,#e8a94e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 14px rgba(255,180,80,.35))}
   .sub{text-align:center;color:rgba(255,247,234,.75);line-height:1.8;font-size:14px;margin:0 0 20px}
-  .card{background:rgba(255,255,255,.06);border:1px solid rgba(255,215,130,.35);
-    border-radius:18px;padding:18px 16px}
+  .card{background:linear-gradient(160deg,rgba(48,28,76,.55),rgba(18,10,36,.5));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,215,130,.5);border-radius:22px;padding:22px 18px;box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.14)}
   label{display:block;font-size:14px;margin:14px 0 6px;color:rgba(255,247,234,.9)}
   label:first-child{margin-top:0}
   input,select,textarea{width:100%;padding:13px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);
@@ -23,7 +22,7 @@
   .warn{background:rgba(255,89,100,.14);border:1px solid rgba(255,89,100,.45);
     border-radius:12px;padding:12px;font-size:14px;line-height:1.8;margin:16px 0 0}
   button{width:100%;margin-top:18px;padding:15px;border:0;border-radius:999px;cursor:pointer;
-    background:linear-gradient(90deg,#d90429,#ff7b54);color:#fff;font-size:17px;font-weight:700;letter-spacing:.06em}
+    background:linear-gradient(135deg,#b3122f,#e63946 55%,#ff7b54);border:1px solid rgba(255,215,130,.65);letter-spacing:.18em;box-shadow:0 10px 34px rgba(230,57,70,.45);color:#fff;font-size:17px;font-weight:700;letter-spacing:.06em}
   button:disabled{opacity:.5;cursor:not-allowed}
   button.ghost{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35)}
   #result{display:none;margin-top:18px}
