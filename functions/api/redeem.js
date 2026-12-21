@@ -19,7 +19,7 @@ const EXCLUSIVE_DAYS = 7; // 生成出的专属版有效天数
 // 小红书自动发货固定文案模式：发货链接带领取令牌，买家打开直接生成，靠 IP 限流防刷。
 // 这里只存令牌哈希（仓库公开也反推不出令牌）；轮换令牌 = 改这里重新部署。
 const CLAIM_TOKEN_HASH = "aa0ab32a9be96ff1c824e1b0a1d9edea254bb249c3569802816dfb4cba999b4a";
-const CLAIM_IP_DAILY_LIMIT = 3;
+const CLAIM_IP_DAILY_LIMIT = 30;
 const CLAIM_DAILY_CAP = 200;
 
 function json(body, status) {
