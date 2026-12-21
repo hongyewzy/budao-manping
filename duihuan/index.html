@@ -78,9 +78,7 @@
     <p style="line-height:1.9;margin:0">✅ 生成成功！<br>
     把下面这个<b>专属链接</b>转发给对方，点开就能看，永久有效：</p>
     <p id="rLink" style="word-break:break-all;background:rgba(255,255,255,.08);border:1px dashed rgba(255,215,130,.5);border-radius:10px;padding:10px 12px;line-height:1.6"></p>
-    <img id="cardImg" alt="礼物卡" style="width:100%;border-radius:14px;margin:6px 0 10px">
-    <button id="cardBtn" type="button">保存礼物卡图（先发卡图，再发链接）</button>
-    <button id="copyBtn" type="button" class="ghost">复制专属链接</button>
+    <button id="copyBtn" type="button">复制专属链接</button>
     <button id="openBtn" type="button" class="ghost">直接打开看看</button>
     <p style="line-height:1.9;opacity:.75;font-size:13px">专属编号：<b id="rCode"></b><br>
     也可以下载文件保存备份（永久有效）：</p>
@@ -189,8 +187,7 @@
       fileName = "满屏特效-" + who + "-" + data.code + ".html";
       $("rCode").textContent = data.code;
       pageUrl = location.origin + (data.pagePath || "");
-      cardCanvas = drawCard(data.fest, data.name, data.partner);
-      $("cardImg").src = cardCanvas.toDataURL("image/png");
+
       $("rLink").textContent = location.origin + "/" + (data.slug || "");
       $("formCard").classList.add("hidden");
       $("result").style.display = "block";
@@ -202,50 +199,6 @@
   });
 
 
-  var FEST_LABEL = { newyear:"新年", birthday:"生日", valentine:"情人节", qixi:"七夕",
-    midautumn:"中秋", christmas:"圣诞", mothers:"母亲节", fathers:"父亲节",
-    teacher:"教师节", graduation:"毕业", proposal:"求婚", confession:"表白" };
-  function drawCard(fest, name, partner){
-    var W=900,H=1200,c=document.createElement("canvas"); c.width=W; c.height=H;
-    var x=c.getContext("2d");
-    var g=x.createLinearGradient(0,0,0,H);
-    g.addColorStop(0,"#0a1230"); g.addColorStop(.6,"#1c0f38"); g.addColorStop(1,"#0d2b1e");
-    x.fillStyle=g; x.fillRect(0,0,W,H);
-    for(var i=0;i<220;i++){ x.globalAlpha=.3+Math.random()*.7; x.fillStyle="#fff";
-      x.beginPath(); x.arc(Math.random()*W,Math.random()*(H-160),Math.random()*2.2+.6,0,7); x.fill(); }
-    x.globalAlpha=1;
-    function burst(cx,cy,col,R){
-      for(var i=0;i<56;i++){ var a=Math.PI*2*i/56, rr=R*(.55+Math.random()*.45);
-        x.strokeStyle=col; x.lineWidth=3; x.lineCap="round";
-        x.beginPath(); x.moveTo(cx+rr*.7*Math.cos(a),cy+rr*.7*Math.sin(a));
-        x.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a)); x.stroke();
-        x.fillStyle=col; x.beginPath(); x.arc(cx+rr*Math.cos(a),cy+rr*Math.sin(a),3,0,7); x.fill(); }
-    }
-    burst(180,230,"#ffd782",130); burst(720,190,"#ff8fab",110); burst(460,140,"#8ec5ff",85);
-    x.strokeStyle="#ffaac8"; x.lineWidth=6; x.lineJoin="round"; x.beginPath();
-    for(var i=0;i<=90;i++){ var t=Math.PI*2*i/90;
-      var hx=450+16*Math.pow(Math.sin(t),3)*9;
-      var hy=430-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*9;
-      i?x.lineTo(hx,hy):x.moveTo(hx,hy); }
-    x.stroke();
-    x.textAlign="center";
-    x.fillStyle="#ffd782"; x.font="bold 76px 'STKaiti','KaiTi',serif";
-    var title=partner? name+" ♥ "+partner : "给 "+name;
-    x.fillText(title,W/2,720);
-    x.font="44px 'STKaiti','KaiTi',serif"; x.fillStyle="#fff3d6";
-    x.fillText("一份"+FEST_LABEL[fest]+"惊喜",W/2,800);
-    x.font="32px sans-serif"; x.globalAlpha=.9;
-    x.fillText("满屏烟花 · 名字藏头诗",W/2,880);
-    x.fillText("点开下一条链接，就能看到",W/2,940);
-    x.globalAlpha=1;
-    x.strokeStyle="rgba(255,215,130,.65)"; x.lineWidth=3;
-    x.strokeRect(26,26,W-52,H-52);
-    x.fillStyle="rgba(255,243,214,.65)"; x.font="26px sans-serif";
-    var d=new Date();
-    x.fillText(d.getFullYear()+"."+(d.getMonth()+1)+"."+d.getDate(),W/2,1120);
-    return c;
-  }
-  var cardCanvas=null;
   $("dlBtn").addEventListener("click", function(){
     if (!blobUrl) return;
     var a = document.createElement("a");
@@ -255,12 +208,6 @@
   $("openBtn").addEventListener("click", function(){
     if (pageUrl) window.open(pageUrl, "_blank");
     else if (blobUrl) window.open(blobUrl, "_blank");
-  });
-  $("cardBtn").addEventListener("click", function(){
-    if (!cardCanvas) return;
-    var a=document.createElement("a");
-    a.href=cardCanvas.toDataURL("image/png"); a.download="礼物卡.png";
-    document.body.appendChild(a); a.click(); a.remove();
   });
   $("copyBtn").addEventListener("click", async function(){
     if (!pageUrl) return;
