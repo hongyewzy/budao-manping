@@ -18,7 +18,17 @@ export async function onRequestGet(context) {
     buyer: d.name, code: d.code,
     createdAt: created, expiresAt: new Date(created.getTime() + 7 * 864e5),
   });
-  return new Response(html, {
+  const FEST_LABEL = { newyear:"新年", birthday:"生日", valentine:"情人节", qixi:"七夕",
+    midautumn:"中秋", christmas:"圣诞", mothers:"母亲节", fathers:"父亲节",
+    teacher:"教师节", graduation:"毕业", proposal:"求婚", confession:"表白" };
+  const ogTitle = d.partner ? `${d.name}和${d.partner}的${FEST_LABEL[d.fest]}惊喜`
+                            : `给${d.name}的${FEST_LABEL[d.fest]}惊喜`;
+  const og = `<meta property="og:title" content="${ogTitle}">`
+    + `<meta property="og:description" content="点开有满屏烟花，还有一首只属于 TA 的诗">`
+    + `<meta property="og:image" content="${new URL("/share/card.svg", request.url)}">`
+    + `<meta property="og:type" content="website">`;
+  const page = html.replace("</head>", og + "</head>");
+  return new Response(page, {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
   });
 }
