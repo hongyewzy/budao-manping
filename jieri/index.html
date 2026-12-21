@@ -524,10 +524,12 @@
     // 行数严格等于名字字数：第 i 句以名字第 i 个字开头（双人版用双方名字拼接）
     function makePoem(name, festKey, seed){
       var bank = FESTS[festKey].suffixes;
-      var lines = [];
+      var lines = [], used = {};
       for(var i=0;i<name.length;i++){
-        var sfx = bank[(seed*3 + i*5 + name.charCodeAt(i)) % bank.length];
-        lines.push(name[i] + sfx);
+        var idx = (seed*3 + i*5 + name.charCodeAt(i)) % bank.length;
+        while(used[bank[idx]] && Object.keys(used).length < bank.length) idx = (idx + 1) % bank.length;
+        used[bank[idx]] = 1;
+        lines.push(name[i] + bank[idx]);
       }
       return lines;
     }
