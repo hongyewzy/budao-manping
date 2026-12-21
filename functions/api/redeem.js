@@ -139,14 +139,23 @@ export async function onRequestPost(context) {
 
   const expiresAt = new Date(now.getTime() + EXCLUSIVE_DAYS * 24 * 3600 * 1000);
   // 专属页托管：买家拿到的是链接，转发给对方点开就能看，不用下载 HTML 文件
-  await env.MANPING_KEYS.put(`page:${code}`, JSON.stringify({
+  const pageData = {
     fest, name, partner: COUPLE.has(fest) ? partner : "", msg,
     code, createdAt: now.toISOString(),
-  }));
+  };
+  await env.MANPING_KEYS.put(`page:${code}`, JSON.stringify(pageData));
+  await env.MANPING_KEYS.put(`page-alias:${code.slice(-6)}`, JSON.stringify(pageData));
+  const FEST_LABEL = { newyear:"新年", birthday:"生日", valentine:"情人节", qixi:"七夕",
+    midautumn:"中秋", christmas:"圣诞", mothers:"母亲节", fathers:"父亲节",
+    teacher:"教师节", graduation:"毕业", proposal:"求婚", confession:"表白" };
+  const slug = (COUPLE.has(fest)
+    ? `${name}和${partner}的${FEST_LABEL[fest]}惊喜`
+    : `给${name}的${FEST_LABEL[fest]}惊喜`) + `-${code.slice(-6)}`;
   return json({
     ok: true,
     message: isClaim ? "生成成功。把专属链接转发给对方，点开就能看。" : "兑换成功，密钥已作废，不能再次生成。把专属链接转发给对方，点开就能看。",
-    pagePath: `/p/${code}`,
+    pagePath: `/${encodeURIComponent(slug)}`,
+    slug,
     code,
     fest,
     name,

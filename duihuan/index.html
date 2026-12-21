@@ -187,7 +187,7 @@
       fileName = "满屏特效-" + who + "-" + data.code + ".html";
       $("rCode").textContent = data.code;
       pageUrl = location.origin + (data.pagePath || "");
-      $("rLink").textContent = pageUrl;
+      $("rLink").textContent = location.origin + "/" + (data.slug || "");
       $("formCard").classList.add("hidden");
       $("result").style.display = "block";
       setStatus("");
